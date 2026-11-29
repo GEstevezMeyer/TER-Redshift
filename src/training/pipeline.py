@@ -2,8 +2,11 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader, random_split
 
-TRAINING_DATA_DEFAULT_PATH = "data/epoch_40_train_results.npy"
-VALIDATION_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
+#TRAINING_DATA_DEFAULT_PATH = "data/epoch_40_train_results.npy"
+#VALIDATION_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
+
+TRAINING_DATA_DEFAULT_PATH = "data/sir_train_8.npy"
+VALIDATION_DATA_DEFAULT_PATH = "data/sir_eval_8.npy"
 
 TARGET_KEY = "z_true"
 LATENT_KEY = "final_latent"
