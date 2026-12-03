@@ -123,8 +123,9 @@ class EspaceLatent(Dataset):
 
 def main_pipeline(batch_size: int, test_size: float = TEST_SIZE_DEFAULT) -> tuple[DataLoader, dict[str, DataLoader]]:
 
-    training_dataset = EspaceLatent(TRAINING_DATA_DEFAULT_PATH)
-    validation_dataset = EspaceLatent(VALIDATION_DATA_DEFAULT_PATH, stats=training_dataset.get_stats())
+    stats = calcul_stats(TRAINING_DATA_DEFAULT_PATH, VALIDATION_DATA_DEFAULT_PATH)
+    training_dataset = EspaceLatent(TRAINING_DATA_DEFAULT_PATH, **stats)
+    validation_dataset = EspaceLatent(VALIDATION_DATA_DEFAULT_PATH, **stats)
 
     n_total = len(training_dataset)
     n_test = int(round(n_total * test_size))
