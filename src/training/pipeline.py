@@ -11,8 +11,37 @@ LATENT_KEY = "final_latent"
 TEST_SIZE_DEFAULT = 0.2
 
 
+def calcul_stats(chemin_train, chemin_eval):
+    x_min = None
+    x_max = None
+    for chemin in [chemin_train, chemin_eval]:
+        donnees = np.load(chemin, allow_pickle=True).item()
+        x = np.array(donnees[LATENT_KEY], dtype=np.float32)
+        if x_min is None:
+            x_min = x.min(axis=0)
+            x_max = x.max(axis=0)
+        else:
+            x_min = np.minimum(x_min, x.min(axis=0))
+            x_max = np.maximum(x_max, x.max(axis=0))
+
+    x_range = x_max - x_min
+    x_range[x_range == 0] = 1
+
+    y = np.array(np.load(chemin_train, allow_pickle=True).item()["z_true"], dtype=np.float32)
+
+    stats = {}
+    stats["x_min"] = x_min
+    stats["x_max"] = x_max
+    stats["x_range"] = x_range
+    stats["y_min"] = y.min()
+    stats["y_max"] = y.max()
+    stats["y_range"] = y.max() - y.min()
+    
+    return stats
+
+
 class EspaceLatent(Dataset):
-    def __init__(self, path, stats=None):
+    def __init__(self, path, **stats):
         super().__init__()
 
         data: dict = np.load(path, allow_pickle=True).item()
@@ -25,33 +54,31 @@ class EspaceLatent(Dataset):
         self.x = x[valid]
         self.y = y[valid].astype(np.float32)
 
-        x_min = torch.tensor(np.min(self.x, axis=0), dtype=torch.float32)
-        x_max = torch.tensor(np.max(self.x, axis=0), dtype=torch.float32)
+        if len(stats) == 0:
+            x_min = torch.tensor(np.min(self.x, axis=0), dtype=torch.float32)
+            x_max = torch.tensor(np.max(self.x, axis=0), dtype=torch.float32)
+            y_min = torch.tensor(np.min(self.y), dtype=torch.float32)
+            y_max = torch.tensor(np.max(self.y), dtype=torch.float32)
 
-        y_min = torch.tensor(np.min(self.y), dtype=torch.float32)
-        y_max = torch.tensor(np.max(self.y), dtype=torch.float32)
+            x_range = x_max - x_min
+            y_range = y_max - y_min
+            x_range = torch.where(x_range < 1e-6, 1.0, x_range)
+            y_range = torch.where(y_range < 1e-6, 1.0, y_range)
 
-        x_range = x_max - x_min
-        y_range = y_max - y_min
+            stats = {}
+            stats["x_min"] = x_min
+            stats["x_max"] = x_max
+            stats["x_range"] = x_range
+            stats["y_min"] = y_min
+            stats["y_max"] = y_max
+            stats["y_range"] = y_range
 
-        x_range = torch.where(x_range < 1e-6, 1.0, x_range)
-        y_range = torch.where(y_range < 1e-6, 1.0, y_range)
-
-        if stats is None:
-            self.x_min = x_min
-            self.x_max = x_max
-            self.x_range = x_range
-            self.y_min = y_min
-            self.y_max = y_max
-            self.y_range = y_range
-            
-        else:
-            self.x_min = stats["x_min"]
-            self.x_max = stats["x_max"]
-            self.x_range = stats["x_range"]
-            self.y_min = stats["y_min"]
-            self.y_max = stats["y_max"]
-            self.y_range = stats["y_range"]
+        self.x_min = torch.as_tensor(stats["x_min"], dtype=torch.float32)
+        self.x_max = torch.as_tensor(stats["x_max"], dtype=torch.float32)
+        self.x_range = torch.as_tensor(stats["x_range"], dtype=torch.float32)
+        self.y_min = torch.as_tensor(stats["y_min"], dtype=torch.float32)
+        self.y_max = torch.as_tensor(stats["y_max"], dtype=torch.float32)
+        self.y_range = torch.as_tensor(stats["y_range"], dtype=torch.float32)
 
         self.final_latent = self.x
         self.targets = self.y
