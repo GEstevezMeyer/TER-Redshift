@@ -3,7 +3,7 @@ from pathlib import Path
 
 from src.utils.plots import (
     METRIC_KEYS,
-    VALIDATION_DATASET,
+    INDEPENDENT_TEST_DATASET,
     get_dataset_names,
     get_datasets,
     get_names,
@@ -28,31 +28,31 @@ def main():
                                                                             
                                                                                 
         names = get_dataset_names(data)
-        split_validation = VALIDATION_DATASET in names and len(names) > 1
-        exclude_validation = {VALIDATION_DATASET} if split_validation else set()
+        split_independent_test = INDEPENDENT_TEST_DATASET in names and len(names) > 1
+        exclude_independent_test = {INDEPENDENT_TEST_DATASET} if split_independent_test else set()
 
                                                                     
         for key in METRIC_KEYS:
-            plot_metric(run_name, data, run_dir, key, exclude=exclude_validation)
-            if split_validation:
+            plot_metric(run_name, data, run_dir, key, exclude=exclude_independent_test)
+            if split_independent_test:
                 plot_metric(
                     run_name,
                     data,
                     run_dir,
                     key,
-                    include={VALIDATION_DATASET},
-                    filename_suffix=f"_{VALIDATION_DATASET}",
+                    include={INDEPENDENT_TEST_DATASET},
+                    filename_suffix=f"_{INDEPENDENT_TEST_DATASET}",
                 )
 
                                                                      
-        plot_all_metrics(run_name, data, run_dir, exclude=exclude_validation)
-        if split_validation:
+        plot_all_metrics(run_name, data, run_dir, exclude=exclude_independent_test)
+        if split_independent_test:
             plot_all_metrics(
                 run_name,
                 data,
                 run_dir,
-                include={VALIDATION_DATASET},
-                filename_suffix=f"_{VALIDATION_DATASET}",
+                include={INDEPENDENT_TEST_DATASET},
+                filename_suffix=f"_{INDEPENDENT_TEST_DATASET}",
             )
 
         loss_name, metric_name = get_names(data)

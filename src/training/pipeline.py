@@ -3,12 +3,12 @@ import torch
 from torch.utils.data import Dataset, DataLoader, random_split
 
 TRAINING_DATA_DEFAULT_PATH = "data/epoch_40_train_results.npy"
-VALIDATION_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
+INDEPENDENT_TEST_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
 
 TARGET_KEY = "z_true"
 LATENT_KEY = "final_latent"
 
-TEST_SIZE_DEFAULT = 0.2
+VALIDATION_SIZE_DEFAULT = 0.2
 
 
 class EspaceLatent(Dataset):
@@ -73,22 +73,24 @@ class EspaceLatent(Dataset):
         return self.x_range.tolist(), self.y_range.tolist()
 
 
-def main_pipeline(batch_size: int, test_size: float = TEST_SIZE_DEFAULT) -> tuple[DataLoader, dict[str, DataLoader]]:
+def main_pipeline(
+    batch_size: int, validation_size: float = VALIDATION_SIZE_DEFAULT
+) -> tuple[DataLoader, dict[str, DataLoader]]:
 
     training_dataset = EspaceLatent(TRAINING_DATA_DEFAULT_PATH)
-    validation_dataset = EspaceLatent(VALIDATION_DATA_DEFAULT_PATH)
+    independent_test_dataset = EspaceLatent(INDEPENDENT_TEST_DATA_DEFAULT_PATH)
 
     n_total = len(training_dataset)
-    n_test = int(round(n_total * test_size))
-    n_train = n_total - n_test
-    if n_train <= 0 or n_test <= 0:
+    n_validation = int(round(n_total * validation_size))
+    n_train = n_total - n_validation
+    if n_train <= 0 or n_validation <= 0:
         raise ValueError(
-            f"test_size={test_size} gives an empty split for {n_total} samples"
+            f"validation_size={validation_size} gives an empty split for {n_total} samples"
         )
 
     generator = torch.Generator().manual_seed(42)
-    train_dataset, test_dataset = random_split(
-        training_dataset, [n_train, n_test], generator=generator
+    train_dataset, validation_dataset = random_split(
+        training_dataset, [n_train, n_validation], generator=generator
     )
 
     train_loader = DataLoader(train_dataset, batch_size, shuffle=True)
@@ -96,7 +98,7 @@ def main_pipeline(batch_size: int, test_size: float = TEST_SIZE_DEFAULT) -> tupl
     eval_dataloaders = {
         "train": DataLoader(train_dataset, batch_size, shuffle=False),
         "validation": DataLoader(validation_dataset, batch_size, shuffle=False),
-        "test": DataLoader(test_dataset, batch_size, shuffle=False),
+        "test": DataLoader(independent_test_dataset, batch_size, shuffle=False),
     }
 
     return train_loader, eval_dataloaders

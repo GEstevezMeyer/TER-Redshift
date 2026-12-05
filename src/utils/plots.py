@@ -5,11 +5,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader, Subset, random_split
 
 import umap
 
-from src.training.pipeline import EspaceLatent
+from src.training.pipeline import EspaceLatent, VALIDATION_SIZE_DEFAULT
 from src.training.training import get_model
 
 
@@ -27,7 +27,7 @@ _FALLBACK_COLORS = ["tab:red", "tab:purple", "tab:brown", "tab:pink", "tab:gray"
 
 
 TRAINING_DATA_DEFAULT_PATH = "data/epoch_40_train_results.npy"
-VALIDATION_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
+INDEPENDENT_TEST_DATA_DEFAULT_PATH = "data/epoch_40_val_results.npy"
 
 TARGET_KEY = "z_true"
 LATENT_KEY = "final_latent"
@@ -35,8 +35,9 @@ LATENT_KEY = "final_latent"
 RES_DIR = Path("res")
 TRAIN_DATASET = "train"
 VALIDATION_DATASET = "validation"
+INDEPENDENT_TEST_DATASET = "test"
 TRAIN_DATA_PATH = Path(TRAINING_DATA_DEFAULT_PATH)
-VALIDATION_DATA_PATH = Path(VALIDATION_DATA_DEFAULT_PATH)
+INDEPENDENT_TEST_DATA_PATH = Path(INDEPENDENT_TEST_DATA_DEFAULT_PATH)
 
 MAX_SAMPLES = 10_000
 SEED = 42
@@ -85,7 +86,7 @@ def get_datasets(data):
     """Return ``{dataset_name: {metric_key: values}}``.
 
     Handles both the new multi-dataset results and the legacy format where
-    only the validation metrics were stored at the top level of the JSON.
+    only the independent test metrics were stored at the top level of the JSON.
     """
     datasets = data.get("datasets")
     if isinstance(datasets, dict) and datasets:
@@ -96,7 +97,7 @@ def get_datasets(data):
         for key in METRIC_KEYS
         if key != "loss"
     }
-    return {"validation": legacy}
+    return {"test": legacy}
 
 
 def get_dataset_names(data):
@@ -282,24 +283,24 @@ class Split:
         return safe_range(self.y_min, self.y_max)
 
 
-def load_split(
-    path: str | Path,
+def _make_split(
+    dataset: EspaceLatent,
+    indices: np.ndarray,
     name: str,
     max_samples: int = MAX_SAMPLES,
     seed: int = SEED,
 ) -> Split:
-    """Load one ``*_results.npy`` file with :class:`EspaceLatent`."""
-    dataset = EspaceLatent(path)
-
+    """Build a :class:`Split` from ``indices`` into an :class:`EspaceLatent`."""
+    indices = np.asarray(indices, dtype=np.int64)
     latent = np.asarray(dataset.final_latent, dtype=np.float32)
     target = np.asarray(dataset.targets, dtype=np.float32)
 
-    valid = np.flatnonzero(np.isfinite(target) & (target > 0))
+    valid = indices[np.isfinite(target[indices]) & (target[indices] > 0)]
     if latent.ndim == 2:
         valid = valid[np.isfinite(latent[valid]).all(axis=1)]
 
     if len(valid) == 0:
-        raise ValueError(f"No valid samples found in {path}")
+        raise ValueError(f"No valid samples found for split '{name}'")
 
     x_min = latent[valid].min(axis=0)
     x_max = latent[valid].max(axis=0)
@@ -308,19 +309,75 @@ def load_split(
 
     rng = np.random.default_rng(seed)
     picked = subsample_indices(len(valid), max_samples, rng)
-    indices = valid[picked]
+    selected = valid[picked]
 
     return Split(
         name=name,
-        latent=latent[indices],
-        target=target[indices],
+        latent=latent[selected],
+        target=target[selected],
         x_min=x_min,
         x_max=x_max,
         y_min=y_min,
         y_max=y_max,
         dataset=dataset,
-        indices=indices,
+        indices=selected,
     )
+
+
+def load_split(
+    path: str | Path,
+    name: str,
+    max_samples: int = MAX_SAMPLES,
+    seed: int = SEED,
+) -> Split:
+    """Load one ``*_results.npy`` file with :class:`EspaceLatent`."""
+    dataset = EspaceLatent(path)
+    return _make_split(
+        dataset,
+        np.arange(len(dataset)),
+        name,
+        max_samples=max_samples,
+        seed=seed,
+    )
+
+
+def load_train_validation_splits(
+    validation_size: float = VALIDATION_SIZE_DEFAULT,
+    max_samples: int = MAX_SAMPLES,
+    seed: int = SEED,
+    split_seed: int = 42,
+) -> tuple[Split, Split]:
+    """Reproduce ``main_pipeline``'s train/validation split for plotting."""
+    dataset = EspaceLatent(TRAIN_DATA_PATH)
+
+    n_total = len(dataset)
+    n_validation = int(round(n_total * validation_size))
+    n_train = n_total - n_validation
+    if n_train <= 0 or n_validation <= 0:
+        raise ValueError(
+            f"validation_size={validation_size} gives an empty split for {n_total} samples"
+        )
+
+    generator = torch.Generator().manual_seed(split_seed)
+    train_subset, validation_subset = random_split(
+        dataset, [n_train, n_validation], generator=generator
+    )
+
+    train_split = _make_split(
+        dataset,
+        train_subset.indices,
+        TRAIN_DATASET,
+        max_samples=max_samples,
+        seed=seed,
+    )
+    validation_split = _make_split(
+        dataset,
+        validation_subset.indices,
+        VALIDATION_DATASET,
+        max_samples=max_samples,
+        seed=seed,
+    )
+    return train_split, validation_split
 
 
 def load_model(config: dict, pth_path: str | Path, device: torch.device) -> torch.nn.Module:

@@ -17,8 +17,8 @@ Ce module regroupe les composants nécessaires pour entraîner et évaluer des m
 
 Chemins par défaut :
 
-- `data/epoch_40_train_results.npy`
-- `data/epoch_40_val_results.npy`
+- `data/epoch_40_train_results.npy` (jeu d'entraînement source)
+- `data/epoch_40_val_results.npy` (jeu de test indépendant)
 
 Format attendu (objet dictionnaire dans le `.npy`) :
 
@@ -31,13 +31,13 @@ Traitements appliqués :
 - normalisation min-max des features et de la cible dans `[-1, 1]`
 - conservation des statistiques de normalisation (`min`, `max`, `range`) sur le dataset
 
-`main_pipeline(batch_size, test_size)` :
+`main_pipeline(batch_size, validation_size)` :
 
-- charge train/validation
-- découpe le dataset d'entraînement en sous-ensembles train/test via `random_split` (seed fixe)
+- charge le dataset d'entraînement source et le jeu de test indépendant
+- découpe le dataset d'entraînement en sous-ensembles train/validation via `random_split` (seed fixe, proportion `validation_size`)
 - renvoie :
   - un `DataLoader` d'entraînement (shuffle)
-  - un dictionnaire de `DataLoader` d'évaluation : `train`, `validation`, `test`
+  - un dictionnaire de `DataLoader` d'évaluation : `train`, `validation` (split de validation), `test` (jeu de test indépendant, `epoch_40_val_results.npy`)
 
 ## Architectures (`architecture.py`)
 
@@ -95,7 +95,7 @@ Les fonctions `get_model`, `get_optimizer`, `get_scheduler`, `get_loss`, `get_me
 - seed fixe (`torch`/`numpy`)
 - sélection du device via `utils.configs.return_device()` (fallback CPU)
 - entraînement batch par batch avec gradient clipping (`max_norm=1.0`)
-- évaluation périodique (`eval_freq`) sur `train`, `validation`, `test`
+- évaluation périodique (`eval_freq`) sur `train`, `validation` (split) et `test` (jeu indépendant)
 - métriques suivies par dataset : `loss`, `metrics`, `width`, `mae`, `rmse`, `ir`, `oob_mae`, `oob_rmse`
 
 ### Sauvegarde
@@ -109,12 +109,12 @@ Les fonctions `get_model`, `get_optimizer`, `get_scheduler`, `get_loss`, `get_me
 
 ```bash
 python -m src.training.training \
-  --config configs/config_training_1.toml \
+  --config configs/config_training_swrmse_rsme.toml \
   --batch_size 32 \
   --epochs 10 \
   --eval_freq 1 \
-  --test_size 0.2 \
-  --run_name results
+  --validation_size 0.2 \
+  --run_name results_swrmse
 ```
 
 ## Format de configuration (TOML)

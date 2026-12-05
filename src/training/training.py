@@ -14,7 +14,7 @@ from src.training.metric import WinklerScore, GeneralMetricsEvaluation, Interval
 
 from tqdm import tqdm
 from src.utils.configs import import_config, return_device
-from src.training.pipeline import main_pipeline, TEST_SIZE_DEFAULT
+from src.training.pipeline import main_pipeline, VALIDATION_SIZE_DEFAULT
 from src.training.architecture import ArchitectureMacSum,SimpleMacSum
 
 
@@ -350,11 +350,11 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default= 32, help="Batch size ")
     parser.add_argument("--epochs", type=int, default= 10, help="Number of epochs")
     parser.add_argument("--eval_freq", type=int, default=1, help="Evaluation frequency")
-    parser.add_argument("--test_size", type=float, default=TEST_SIZE_DEFAULT, help="Fraction of the training dataset used as test set")
+    parser.add_argument("--validation_size", type=float, default=VALIDATION_SIZE_DEFAULT, help="Fraction of the training dataset used as validation set")
     parser.add_argument("--run_name", type=str, default="results", help="Name of the result files")
     
     args = parser.parse_args()
-    print(f"Config: {args.config}, Epochs: {args.epochs}, Eval Frequency: {args.eval_freq}, Test Size: {args.test_size}")
+    print(f"Config: {args.config}, Epochs: {args.epochs}, Eval Frequency: {args.eval_freq}, Validation Size: {args.validation_size}")
 
-    train_loader, eval_loaders = main_pipeline(int(args.batch_size), args.test_size)
+    train_loader, eval_loaders = main_pipeline(int(args.batch_size), args.validation_size)
     training(args.config, train_loader, eval_loaders, args.eval_freq, args.epochs, args.run_name)
