@@ -34,13 +34,11 @@ from src.utils.plots import (
     SEED,
     TRAIN_DATASET,
     VALIDATION_DATASET,
-    INDEPENDENT_TEST_DATA_PATH,
     INDEPENDENT_TEST_DATASET,
     build_run_values,
+    load_all_splits,
     load_model,
     load_results,
-    load_split,
-    load_train_validation_splits,
     plot_histogram,
 )
 
@@ -97,16 +95,18 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    print(f"Loading train/validation split (validation_size={args.validation_size})...")
-    train_split, validation_split = load_train_validation_splits(
+    print(
+        f"Loading train/validation/test splits "
+        f"(validation_size={args.validation_size})..."
+    )
+    splits = load_all_splits(
         validation_size=args.validation_size,
         max_samples=args.max_samples,
         seed=args.seed,
     )
-    print("Loading independent test split...")
-    test_split = load_split(
-        INDEPENDENT_TEST_DATA_PATH, INDEPENDENT_TEST_DATASET, max_samples=args.max_samples, seed=args.seed
-    )
+    train_split = splits[TRAIN_DATASET]
+    validation_split = splits[VALIDATION_DATASET]
+    test_split = splits[INDEPENDENT_TEST_DATASET]
     print(
         f"Histogram samples: train={len(train_split.target)}, "
         f"validation={len(validation_split.target)}, "

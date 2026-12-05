@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, Subset, random_split
 
 import umap
 
-from src.training.pipeline import EspaceLatent, VALIDATION_SIZE_DEFAULT
+from src.training.pipeline import EspaceLatent, VALIDATION_SIZE_DEFAULT, calcul_stats
 from src.training.training import get_model
 
 
@@ -329,9 +329,10 @@ def load_split(
     name: str,
     max_samples: int = MAX_SAMPLES,
     seed: int = SEED,
+    stats: dict | None = None,
 ) -> Split:
     """Load one ``*_results.npy`` file with :class:`EspaceLatent`."""
-    dataset = EspaceLatent(path)
+    dataset = EspaceLatent(path) if stats is None else EspaceLatent(path, **stats)
     return _make_split(
         dataset,
         np.arange(len(dataset)),
@@ -346,9 +347,12 @@ def load_train_validation_splits(
     max_samples: int = MAX_SAMPLES,
     seed: int = SEED,
     split_seed: int = 42,
+    stats: dict | None = None,
 ) -> tuple[Split, Split]:
     """Reproduce ``main_pipeline``'s train/validation split for plotting."""
-    dataset = EspaceLatent(TRAIN_DATA_PATH)
+    if stats is None:
+        stats = calcul_stats(TRAIN_DATA_PATH, INDEPENDENT_TEST_DATA_PATH)
+    dataset = EspaceLatent(TRAIN_DATA_PATH, **stats)
 
     n_total = len(dataset)
     n_validation = int(round(n_total * validation_size))
@@ -378,6 +382,35 @@ def load_train_validation_splits(
         seed=seed,
     )
     return train_split, validation_split
+
+
+def load_all_splits(
+    validation_size: float = VALIDATION_SIZE_DEFAULT,
+    max_samples: int = MAX_SAMPLES,
+    seed: int = SEED,
+    split_seed: int = 42,
+) -> dict[str, Split]:
+    """Load train, validation and independent test with shared normalization stats."""
+    stats = calcul_stats(TRAIN_DATA_PATH, INDEPENDENT_TEST_DATA_PATH)
+    train_split, validation_split = load_train_validation_splits(
+        validation_size=validation_size,
+        max_samples=max_samples,
+        seed=seed,
+        split_seed=split_seed,
+        stats=stats,
+    )
+    test_split = load_split(
+        INDEPENDENT_TEST_DATA_PATH,
+        INDEPENDENT_TEST_DATASET,
+        max_samples=max_samples,
+        seed=seed,
+        stats=stats,
+    )
+    return {
+        TRAIN_DATASET: train_split,
+        VALIDATION_DATASET: validation_split,
+        INDEPENDENT_TEST_DATASET: test_split,
+    }
 
 
 def load_model(config: dict, pth_path: str | Path, device: torch.device) -> torch.nn.Module:

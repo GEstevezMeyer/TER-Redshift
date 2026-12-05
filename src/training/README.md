@@ -28,7 +28,8 @@ Format attendu (objet dictionnaire dans le `.npy`) :
 Traitements appliqués :
 
 - filtrage des cibles invalides (`z_true` fini et > 0)
-- normalisation min-max des features et de la cible dans `[-1, 1]`
+- calcul de statistiques min-max partagées à partir des deux fichiers sources (train + test indépendant)
+- normalisation des features et de la cible dans `[-1, 1]` avec ces statistiques communes aux datasets `train`, `validation` et `test`
 - conservation des statistiques de normalisation (`min`, `max`, `range`) sur le dataset
 
 `main_pipeline(batch_size, validation_size)` :

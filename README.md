@@ -45,7 +45,7 @@ Chaque fichier `.npy` doit contenir un dictionnaire sérialisé avec au moins :
 - `final_latent` : features latentes (vecteurs)
 - `z_true` : redshift cible
 
-Les échantillons invalides (`z_true` non fini ou <= 0) sont filtrés. Les features et la cible sont normalisées en min-max dans `[-1, 1]`.
+Les échantillons invalides (`z_true` non fini ou <= 0) sont filtrés. Les features et la cible sont normalisées en min-max dans `[-1, 1]` avec des statistiques partagées entre les trois datasets (`train`, `validation`, `test`).
 
 ## Entraînement
 

@@ -1,4 +1,4 @@
-import torch 
+import torch
 from typing import Callable
 import torch.nn as nn 
 import torch.nn.functional as F
@@ -8,6 +8,7 @@ from torch.utils.data import DataLoader, Subset
 import argparse
 import sys
 import json
+from pathlib import Path
 import numpy as np
 from src.training.loss import RMSELoss, IntervalRMSELoss, IntervalQuantileLoss, WinklerLoss,SWRMSE_WS,SWRMSE_RMSEb, RMSEb, WorstBound_RMSE
 from src.training.metric import WinklerScore, GeneralMetricsEvaluation, IntervalWidth, SigmaMAD
@@ -150,9 +151,11 @@ def get_loss(loss_config: dict[str, any]) -> tuple[str, Callable]:
     return name, loss_class
 
 def save_results(results: dict, model: torch.nn.Module, run_name: str = "results"):
-    with open(f"res/{run_name}.json", "w") as f:
+    res_dir = Path("res")
+    res_dir.mkdir(parents=True, exist_ok=True)
+    with open(res_dir / f"{run_name}.json", "w", encoding="utf-8") as f:
         json.dump(results, f, indent=4)
-    torch.save(model.state_dict(), f"res/{run_name}.pth")
+    torch.save(model.state_dict(), res_dir / f"{run_name}.pth")
 
 
 def _unwrap_dataset(dataset):
@@ -195,6 +198,13 @@ def evaluate_dataset(
 
     all_preds = torch.cat(all_preds, dim=0)
     all_reels = torch.cat(all_reels, dim=0)
+
+    dataset = _unwrap_dataset(dataloader.dataset)
+    y_min = dataset.y_min
+    y_range = dataset.y_range
+
+    all_preds = (all_preds + 1) / 2 * y_range + y_min
+    all_reels = (all_reels + 1) / 2 * y_range + y_min
 
     metric = metric_function(all_preds, all_reels)
     width = width_metric(all_preds)
@@ -256,6 +266,10 @@ def training(
     dataset_sizes = {
         name: len(loader.dataset) for name, loader in eval_dataloaders.items()
     }
+    source_size = dataset_sizes.get("train", 0) + dataset_sizes.get("validation", 0)
+    validation_fraction = (
+        dataset_sizes.get("validation", 0) / source_size if source_size else None
+    )
 
     n_samples = len(training_dataloader.dataset)
     for i in range(epochs):
@@ -321,6 +335,7 @@ def training(
         "eval_epochs": eval_epochs,
         "datasets": eval_history,
         "dataset_sizes": dataset_sizes,
+        "validation_size": validation_fraction,
         "config": configs,
         "scheduler": {
             "name": scheduler_name,
