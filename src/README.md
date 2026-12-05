@@ -23,7 +23,7 @@ Script de post-traitement des résultats d'entraînement.
 - Entrée : fichiers `res/*.json`
 - Sortie : `res_plots/<run>/...` et `res_plots/results_summary.csv`
 - Fonctionnalités :
-  - trace chaque métrique par dataset (avec séparation de la validation en figures dédiées quand pertinent)
+  - trace chaque métrique par dataset (avec séparation du jeu de test indépendant en figures dédiées quand pertinent)
   - génère une figure combinant toutes les métriques
   - agrège les dernières valeurs de métriques par run/dataset dans un CSV
 
@@ -42,8 +42,9 @@ Script de visualisation de l'espace latent avec UMAP pour chaque run.
   - données latentes/cibles `data/epoch_40_train_results.npy` et `data/epoch_40_val_results.npy`
 - Sortie : `umap_res/<run>/...`
 - Fonctionnalités :
-  - chargement et filtrage des splits train/validation via `EspaceLatent`
-  - calcul d'un embedding UMAP sur le train, projection de la validation
+  - chargement et filtrage des splits `train`, `validation` et `test` via `EspaceLatent`
+  - reproduction du split `train`/`validation` depuis `validation_size`, et chargement séparé du jeu de test indépendant
+  - calcul d'un embedding UMAP sur le train, projection de la validation et du test indépendant
   - prédiction des bornes d'intervalle via le modèle entraîné, avec la normalisation
     propre à chaque split (`EspaceLatent`, comme pendant l'évaluation en training)
   - figures de valeurs (`y_true`, `y_low`, `y_sup`) et figures d'erreur du centre
@@ -54,16 +55,16 @@ Exécution :
 python -m src.umap_res
 ```
 
-Options CLI (`--help`) : `--max-samples` (10000, 0 = tous), `--seed` (42),
-`--n-neighbors` (15), `--min-dist` (0.1), `--batch-size` (512).
+Options CLI (`--help`) : `--max-samples` (10000, 0 = tous), `--validation-size` (0.2),
+`--seed` (42), `--n-neighbors` (15), `--min-dist` (0.1), `--batch-size` (512).
 
 ### `z_res.py`
 
-Histogrammes superposés de `y_true`, `y_low` et `y_sup` pour le train et la validation.
+Histogrammes superposés de `y_true`, `y_low` et `y_sup` pour `train`, `validation` et le jeu de test indépendant (`test`).
 
-- Réutilise `load_split`, `load_model` et `build_run_values` de `umap_res.py`
+- Réutilise `load_split`, `load_train_validation_splits`, `load_model` et `build_run_values` de `src.utils.plots`
 - Sortie : `z_res/<run>/<dataset>_histogram.png`
-- Options CLI : `--max-samples` (10000, 0 = tous), `--seed` (42), `--batch-size` (512), `--bins` (60)
+- Options CLI : `--max-samples` (10000, 0 = tous), `--validation-size` (0.2), `--seed` (42), `--batch-size` (512), `--bins` (60)
 
 ```bash
 python -m src.z_res

@@ -12,12 +12,15 @@ reused by the other plotting scripts. For each ``<run>.json`` / ``<run>.pth``
 pair this script:
 
 1. loads the latent features and targets through :class:`EspaceLatent`,
-2. feeds that dataset to the model (same normalization as during training
-   evaluation, including for the validation split),
-3. runs the trained model to obtain ``y_low`` and ``y_sup``,
-4. fits a UMAP embedding on the training samples and projects the validation
-   samples into that 2-D space,
-5. writes value and midpoint-error figures to ``umap_res/<run>/``.
+2. reproduces the training train/validation split from
+   ``validation_size`` and loads the independent test set separately,
+3. feeds each dataset to the model (same normalization as during training
+   evaluation),
+4. runs the trained model to obtain ``y_low`` and ``y_sup``,
+5. fits a UMAP embedding on the training samples and projects the validation
+   and independent test samples into that 2-D space,
+6. writes value and midpoint-error figures to ``umap_res/<run>/`` for the
+   ``train``, ``validation`` and ``test`` datasets.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ import numpy as np
 import torch
 import umap
 
+from src.training.pipeline import VALIDATION_SIZE_DEFAULT
 from src.utils.plots import (
     BATCH_SIZE,
     ERROR_KEY,
@@ -44,15 +48,14 @@ from src.utils.plots import (
     PLOT_TITLES,
     RES_DIR,
     SEED,
-    TRAIN_DATA_PATH,
     TRAIN_DATASET,
-    VALIDATION_DATA_PATH,
     VALIDATION_DATASET,
+    INDEPENDENT_TEST_DATASET,
     Split,
     build_run_values,
+    load_all_splits,
     load_model,
     load_results,
-    load_split,
     save_figure,
 )
 
@@ -66,11 +69,17 @@ ERROR_CMAP = "RdBu_r"
 def compute_umap(
     train: Split,
     validation: Split,
+    test: Split,
     n_neighbors: int = N_NEIGHBORS,
     min_dist: float = MIN_DIST,
     seed: int = SEED,
 ):
-    """Fit UMAP on the training split and project validation into that space."""
+    """Fit UMAP on train and project validation and independent test into that space."""
+    n_train = len(train.latent)
+    if n_train < 3:
+        raise ValueError("UMAP requires at least 3 samples in the training split")
+    n_neighbors = max(2, min(n_neighbors, n_train - 1))
+
     reducer = umap.UMAP(
         n_neighbors=n_neighbors,
         min_dist=min_dist,
@@ -79,7 +88,8 @@ def compute_umap(
     )
     train_embedding = reducer.fit_transform(train.latent)
     validation_embedding = reducer.transform(validation.latent)
-    return train_embedding, validation_embedding
+    test_embedding = reducer.transform(test.latent)
+    return train_embedding, validation_embedding, test_embedding
 
 
 def plot_umap_dataset(
@@ -172,6 +182,12 @@ def main():
         help="maximum samples per split used for UMAP (0 = all samples, default: %(default)s)",
     )
     parser.add_argument(
+        "--validation-size",
+        type=float,
+        default=VALIDATION_SIZE_DEFAULT,
+        help="fraction of the training dataset used as validation set (default: %(default)s)",
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=SEED,
@@ -199,6 +215,8 @@ def main():
 
     if args.max_samples < 0:
         parser.error("--max-samples must be >= 0 (0 = use every sample)")
+    if not 0 < args.validation_size < 1:
+        parser.error("--validation-size must be between 0 and 1")
     if args.n_neighbors <= 0 or args.batch_size <= 0:
         parser.error("--n-neighbors and --batch-size must be positive")
     if args.min_dist < 0:
@@ -209,23 +227,29 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    print("Loading train split...")
-    train_split = load_split(
-        TRAIN_DATA_PATH, TRAIN_DATASET, max_samples=args.max_samples, seed=args.seed
+    print(
+        f"Loading train/validation/test splits "
+        f"(validation_size={args.validation_size})..."
     )
-    print("Loading validation split...")
-    validation_split = load_split(
-        VALIDATION_DATA_PATH, VALIDATION_DATASET, max_samples=args.max_samples, seed=args.seed
+    splits = load_all_splits(
+        validation_size=args.validation_size,
+        max_samples=args.max_samples,
+        seed=args.seed,
     )
+    train_split = splits[TRAIN_DATASET]
+    validation_split = splits[VALIDATION_DATASET]
+    test_split = splits[INDEPENDENT_TEST_DATASET]
     print(
         f"UMAP samples: train={len(train_split.target)}, "
-        f"validation={len(validation_split.target)}"
+        f"validation={len(validation_split.target)}, "
+        f"test(independent)={len(test_split.target)}"
     )
 
-    print("Fitting UMAP on train and projecting validation...")
-    train_embedding, validation_embedding = compute_umap(
+    print("Fitting UMAP on train and projecting validation + independent test...")
+    train_embedding, validation_embedding, test_embedding = compute_umap(
         train_split,
         validation_split,
+        test_split,
         n_neighbors=args.n_neighbors,
         min_dist=args.min_dist,
         seed=args.seed,
@@ -253,6 +277,9 @@ def main():
             validation_values = build_run_values(
                 validation_split, model, device, batch_size=args.batch_size
             )
+            test_values = build_run_values(
+                test_split, model, device, batch_size=args.batch_size
+            )
         except Exception as exc:
             warnings.warn(f"Skipping {run_name}: could not compute predictions ({exc})")
             continue
@@ -265,45 +292,30 @@ def main():
         run_dir = OUT_DIR / run_name
         run_dir.mkdir(parents=True, exist_ok=True)
 
-        train_path = run_dir / f"{TRAIN_DATASET}_umap.png"
-        validation_path = run_dir / f"{VALIDATION_DATASET}_umap.png"
-        train_error_path = run_dir / f"{TRAIN_DATASET}_umap_error.png"
-        validation_error_path = run_dir / f"{VALIDATION_DATASET}_umap_error.png"
+        dataset_outputs = (
+            (TRAIN_DATASET, train_embedding, train_values),
+            (VALIDATION_DATASET, validation_embedding, validation_values),
+            (INDEPENDENT_TEST_DATASET, test_embedding, test_values),
+        )
 
-        print(f"[{run_name}] writing {train_path}")
-        generated.append(
-            plot_umap_dataset(run_name, TRAIN_DATASET, train_embedding, train_values, train_path)
-        )
-        print(f"[{run_name}] writing {train_error_path}")
-        generated.append(
-            plot_umap_error(
-                run_name,
-                TRAIN_DATASET,
-                train_embedding,
-                train_values[ERROR_KEY],
-                train_error_path,
+        for dataset_name, embedding, values in dataset_outputs:
+            umap_path = run_dir / f"{dataset_name}_umap.png"
+            error_path = run_dir / f"{dataset_name}_umap_error.png"
+
+            print(f"[{run_name}] writing {umap_path}")
+            generated.append(
+                plot_umap_dataset(run_name, dataset_name, embedding, values, umap_path)
             )
-        )
-        print(f"[{run_name}] writing {validation_path}")
-        generated.append(
-            plot_umap_dataset(
-                run_name,
-                VALIDATION_DATASET,
-                validation_embedding,
-                validation_values,
-                validation_path,
+            print(f"[{run_name}] writing {error_path}")
+            generated.append(
+                plot_umap_error(
+                    run_name,
+                    dataset_name,
+                    embedding,
+                    values[ERROR_KEY],
+                    error_path,
+                )
             )
-        )
-        print(f"[{run_name}] writing {validation_error_path}")
-        generated.append(
-            plot_umap_error(
-                run_name,
-                VALIDATION_DATASET,
-                validation_embedding,
-                validation_values[ERROR_KEY],
-                validation_error_path,
-            )
-        )
 
     print(f"Done: {len(generated)} figure(s) written to {OUT_DIR.resolve()}")
 
