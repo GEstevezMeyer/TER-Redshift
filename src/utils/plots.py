@@ -5,11 +5,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+from matplotlib.colors import LogNorm
+
 from torch.utils.data import DataLoader, Subset, random_split
 
 import umap
 
-from src.training.pipeline import EspaceLatent, VALIDATION_SIZE_DEFAULT, calcul_stats
+from src.training.pipeline import EspaceLatent, VALIDATION_SIZE_DEFAULT, TEST_SIZE_DEFAULT, calcul_stats
 from src.training.training import get_model
 
 
@@ -38,6 +40,9 @@ VALIDATION_DATASET = "validation"
 INDEPENDENT_TEST_DATASET = "test"
 TRAIN_DATA_PATH = Path(TRAINING_DATA_DEFAULT_PATH)
 INDEPENDENT_TEST_DATA_PATH = Path(INDEPENDENT_TEST_DATA_DEFAULT_PATH)
+
+TEST_DATASET = "test"
+OUTLIER_THRESHOLD = 0.15
 
 MAX_SAMPLES = 10_000
 SEED = 42
@@ -528,3 +533,151 @@ def plot_histogram(
     fig.tight_layout()
     return save_figure(fig, out_path)
 
+
+
+
+
+def load_test_split(
+    path: str | Path = TRAIN_DATA_PATH,
+    test_size: float = TEST_SIZE_DEFAULT,
+    max_samples: int = 0,
+    seed: int = SEED,
+) -> Split:
+    """Rebuild the test split exactly as ``main_pipeline`` does (random_split, seed 42)."""
+    dataset = EspaceLatent(path)
+    n_total = len(dataset)
+    n_test = int(round(n_total * test_size))
+    n_train = n_total - n_test
+    if n_train <= 0 or n_test <= 0:
+        raise ValueError(f"test_size={test_size} gives an empty split for {n_total} samples")
+
+    generator = torch.Generator().manual_seed(42)
+    _, test_subset = random_split(dataset, [n_train, n_test], generator=generator)
+    indices = np.sort(np.asarray(test_subset.indices))
+
+    rng = np.random.default_rng(seed)
+    indices = indices[subsample_indices(len(indices), max_samples, rng)]
+
+    latent = np.asarray(dataset.final_latent, dtype=np.float32)
+    target = np.asarray(dataset.targets, dtype=np.float32)
+    return Split(
+        name=TEST_DATASET,
+        latent=latent[indices],
+        target=target[indices],
+        x_min=dataset.x_min.numpy(),
+        x_max=dataset.x_max.numpy(),
+        y_min=float(dataset.y_min),
+        y_max=float(dataset.y_max),
+        dataset=dataset,
+        indices=indices,
+    )
+
+
+def photoz_stats(z_true, z_pred, threshold: float = OUTLIER_THRESHOLD) -> dict:
+    """sigma_MAD, bias and outlier fraction of dz = (z_pred - z_true) / (1 + z_true)."""
+    z_true = np.asarray(z_true, dtype=np.float64)
+    z_pred = np.asarray(z_pred, dtype=np.float64)
+    ok = np.isfinite(z_true) & np.isfinite(z_pred)
+    dz = (z_pred[ok] - z_true[ok]) / (1.0 + z_true[ok])
+    if dz.size == 0:
+        return {"n": 0, "sigma_mad": np.nan, "bias": np.nan, "eta": np.nan}
+    med = np.median(dz)
+    return {
+        "n": int(dz.size),
+        "sigma_mad": float(1.4826 * np.median(np.abs(dz - med))),
+        "bias": float(med),
+        "eta": float(np.mean(np.abs(dz) > threshold)),
+    }
+
+def interval_stats(values: dict[str, np.ndarray], alpha: float = 0.1) -> dict:
+    """Mean Winkler score, mean width and inclusion rate, in physical units (redshift)."""
+    y = np.asarray(values["y_true"], dtype=np.float64)
+    low = np.asarray(values["y_low"], dtype=np.float64)
+    sup = np.asarray(values["y_sup"], dtype=np.float64)
+    ok = np.isfinite(y) & np.isfinite(low) & np.isfinite(sup)
+    y, low, sup = y[ok], low[ok], sup[ok]
+    if y.size == 0:
+        return {"winkler": np.nan, "width": np.nan, "ir": np.nan}
+
+    width = sup - low
+    winkler = width + (2.0 / alpha) * ((low - y) * (y < low) + (y - sup) * (y > sup))
+    return {
+        "winkler": float(winkler.mean()),
+        "width": float(width.mean()),
+        "ir": float(np.mean((y >= low) & (y <= sup))),
+    }
+
+def plot_zphot_vs_zspec(
+    run_name: str,
+    dataset_name: str,
+    values: dict[str, np.ndarray],
+    out_path: str | Path,
+    n_bins: int = 200,
+    threshold: float = OUTLIER_THRESHOLD,
+    alpha: float = 0.1,
+) -> Path:
+    """Density plot of y_true vs predicted interval center."""
+    z_true = np.asarray(values["y_true"], dtype=np.float64)
+    z_pred = np.asarray(values[CENTER_KEY], dtype=np.float64)
+    ok = np.isfinite(z_true) & np.isfinite(z_pred)
+    z_true, z_pred = z_true[ok], z_pred[ok]
+    if z_true.size == 0:
+        raise ValueError(f"No finite values for {run_name} / {dataset_name}")
+
+    stats = photoz_stats(z_true, z_pred, threshold)
+    istats = interval_stats(values, alpha)
+    zmax = max(float(z_true.max()), float(z_pred.max()), 1e-3)
+    edges = np.linspace(0.0, zmax, n_bins + 1)
+
+    fig, ax = plt.subplots(figsize=(7, 7))
+    *_, image = ax.hist2d(
+        z_true, z_pred, bins=[edges, edges], cmin=1, cmap="jet", norm=LogNorm()
+    )
+
+    # Marginal distributions (grey outlines): z_true along the bottom, z_pred along the left.
+    counts_true, _ = np.histogram(z_true, bins=edges)
+    counts_pred, _ = np.histogram(z_pred, bins=edges)
+    if counts_true.max() > 0:
+        ax.stairs(counts_true / counts_true.max() * 0.2 * zmax, edges, color="gray", lw=1)
+    if counts_pred.max() > 0:
+        ax.stairs(
+            counts_pred / counts_pred.max() * 0.2 * zmax,
+            edges,
+            color="gray",
+            lw=1,
+            orientation="horizontal",
+        )
+
+    x = np.linspace(0.0, zmax, 100)
+    ax.plot(x, x, color="k", lw=1)
+    ax.plot(x, x + threshold * (1 + x), color="gray", lw=1.2)
+    ax.plot(x, x - threshold * (1 + x), color="gray", lw=1.2)
+
+    ax.text(
+        0.04,
+        0.96,
+        f"N={stats['n']}\n"
+        f"$\\sigma_{{MAD}}$={stats['sigma_mad']:.5f}\n"
+        f"$b$ = {stats['bias']:.5f}\n"
+        f"$\\eta$(>{threshold:g})={100 * stats['eta']:.2f}%\n"
+        f"Winkler ($\\alpha$={alpha:g}) = {istats['winkler']:.4f}\n"
+        f"width = {istats['width']:.4f}\n"
+        f"IR = {100 * istats['ir']:.2f}%",
+        transform=ax.transAxes,
+        va="top",
+        ha="left",
+        fontsize=11,
+    )
+
+    ax.set_xlim(0.0, zmax)
+    ax.set_ylim(0.0, zmax)
+    ax.set_aspect("equal")
+    ax.set_xlabel("y_true (z)")
+    ax.set_ylabel("center of predicted interval")
+    ax.set_title(f"{run_name} - {dataset_name}")
+
+    cax = ax.inset_axes([0.84, 0.10, 0.03, 0.35])
+    fig.colorbar(image, cax=cax)
+
+    fig.tight_layout()
+    return save_figure(fig, out_path)
