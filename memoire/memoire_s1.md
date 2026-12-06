@@ -116,13 +116,38 @@ b = Med( ∆z )
 
 Le biais est donc la médiane des erreurs normalisées. Il indique si le réseau a tendance à surestimer (biais positif) ou à sous-estimer (biais négatif) le redshift. Les outliers sont les galaxies pour lesquelles |Δz| > 0,15, c'est-à-dire les prédictions complètement fausses (Treyer et al., 2025). On regarde leur proportion, car le σ_MAD ne les voit presque pas.
 
+Les outliers :
+
+η = proportion des galaxies avec |Δz| > 0,15
+
+η est donc la part des prédictions complètement fausses (Treyer et al., 2025)
+
 Enfin, on calcule aussi la MAE (l'erreur absolue moyenne) et la RMSE (la racine de l'erreur quadratique moyenne) entre la prédiction et le vrai redshift. Comme pour le σ_MAD, ces deux erreurs doivent être les plus petites possible. La RMSE donne plus de poids aux grosses erreurs, car elles sont mises au carré. Si la RMSE est beaucoup plus grande que la MAE, cela veut dire que quelques galaxies ont des erreurs importantes.
 
 
-### 5.2 Qualité des intervalles : taux d'inclusion, largeur, Winkler
+### 5.2 Qualité des intervalles
 
-(Donia)
-formules, couverture visée, compromis couverture / largeur
+Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses : si l'intervalle contient le vrai redshift, sa largeur, et le score de Winkler, qui combine les deux.
+
+Le taux d'inclusion :
+
+ir = proportion des galaxies avec borne basse ≤ z_vrai ≤ borne haute
+
+Le taux d'inclusion est donc la part des galaxies dont le vrai redshift se trouve dans l'intervalle prédit. S'il est trop faible, c'est que les intervalles sont trop étroits et ratent souvent le vrai redshift.
+
+Cependant, un intervalle très large contiendrait presque toujours le vrai redshift, sans rien nous apprendre. C'est pour cette raison qu'on regarde aussi la largeur moyenne des intervalles :
+
+largeur = moyenne(borne haute − borne basse)
+
+On cherche donc un compromis entre le taux d'inclusion et la largeur. Le score de Winkler permet de mesurer ce compromis en un seul nombre. Pour une galaxie, avec un intervalle [l, u] visé à (1 − α) (avec α la part de galaxies qu'on accepte de voir en dehors de l'intervalle et donc 1 − α le taux d'inclusion souhaité):
+
+- si z_vrai est dans l'intervalle : W = u − l
+- si z_vrai est en dessous : W = u − l + (2/α) × (l − z_vrai)
+- si z_vrai est au-dessus : W = u − l + (2/α) × (z_vrai − u)
+
+Une galaxie ratée est donc fortement pénalisée, d'autant plus que son redshift est loin de l'intervalle (plus α est petit plus la pénalité est grande). On fait ensuite la moyenne sur toutes les galaxies. Ainsi, plus le score est petit, meilleur est l'intervalle. Cette métrique sert donc principalement à comparer des modèles entre eux.
+
+On calcule aussi la MAE et la RMSE seulement sur les galaxies dont le vrai redshift est en dehors de l'intervalle. Ces deux métriques sont respectivement nommées oob_mae et oob_rmse (« oob » pour « out of bounds »). L'erreur est mesurée entre le vrai redshift et le centre de l'intervalle, puis divisée par le nombre total de galaxies. On peut donc les comparer directement à la MAE et à la RMSE : plus elles en sont proches, plus l'erreur vient des galaxies ratées par l'intervalle.
 
 ### 5.3 Perte vs métrique
 
