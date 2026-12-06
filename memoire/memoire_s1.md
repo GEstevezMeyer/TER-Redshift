@@ -148,7 +148,13 @@ On calcule aussi la MAE et la RMSE seulement sur les galaxies dont le vrai redsh
 
 ### 5.3 Perte vs métrique
 
+La fonction de perte et les métriques servent toutes les deux à mesurer l'erreur du réseau, mais elles ne jouent pas le même rôle.
 
+La fonction de perte sert à l'apprentissage. Elle est calculée sur chaque petit paquet de galaxies (un batch), et le réseau modifie ses poids pour la faire baisser. Pour cela, elle doit être dérivable. Dans notre code, elle est calculée sur les valeurs normalisées du redshift, entre −1 et 1.
+
+Les métriques servent à juger le modèle. Elles sont calculées une seule fois sur tout un jeu de données, à la fin de chaque epoch, et n'ont pas besoin d'être dérivables. On les calcule sur les vraies valeurs du redshift, après la dénormalisation, pour pouvoir être interprétées et comparées aux résultats des autres recherches (celles de nos référents).
+
+Les médianes du σ_MAD se dérivent mal et se calculent sur tout le jeu de données, tandis que la perte doit être dérivable et calculée sur chaque batch. Ainsi, même si on cherche à obtenir le plus petit σ_MAD possible, il est difficile de l'utiliser comme perte. Cependant, il reste très bien pour évaluer les prédictions.
 
 ## 6. Données
 
