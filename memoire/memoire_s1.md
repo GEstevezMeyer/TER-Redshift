@@ -41,11 +41,11 @@ contexte, problématique, objectifs, plan
 
 ### 2.1 Le redshift : photométrie contre spectroscopie
 
-En astrophysique, le décalage vers le rouge, aussi appelé redshift est un phénomène qui vient de l'expansion de l'Univers. Quand la lumière d'une galaxie lointaine voyage jusqu'à nous, l'espace qu'elle traverse s'étire, et sa longueur d'onde s'allonge progressivement avec lui. Les raies du spectre de la galaxie se retrouvent alors "décalées vers le rouge". On note ce décalage z. Le redshift est directement lié à la distance de la galaxie : plus z est grand, plus la galaxie est loin. Cette mesure de distance est utilisée dans beaucoup de domaines, de l'étude de la formation et de l'évolution des galaxies jusqu'à la cosmologie de précision (Salvato et al., 2019 ; Newman & Gruen, 2022).
+En astrophysique, le décalage vers le rouge, aussi appelé redshift est un phénomène qui vient de l'expansion de l'Univers. Quand la lumière d'une galaxie lointaine voyage jusqu'à nous, l'espace qu'elle traverse s'étire, et sa longueur d'onde s'allonge progressivement avec lui. Les raies du spectre de la galaxie se retrouvent alors "décalées vers le rouge", d'où le nom. On note ce décalage z. Le redshift est directement lié à la distance de la galaxie : plus z est grand, plus la galaxie est loin. Cette mesure de distance est utilisée dans beaucoup de domaines, de l'étude de la formation et de l'évolution des galaxies jusqu'à la cosmologie de précision (Salvato et al., 2019 ; Newman & Gruen, 2022).
 
-La méthode classique pour mesurer ce z est la spectroscopie. On décompose la lumière de la galaxie en un spectre détaillé, et on repère la position des raies. Cette méthode est très précise mais coûte cher et demande beaucoup de temps d'observation, ce qui la rend impossible à utiliser pour les centaines de millions de galaxies des grands relevés.
+La méthode classique pour mesurer ce z est la spectroscopie. On décompose la lumière de la galaxie en un spectre détaillé, et on regarde où se trouvent les raies. Plus elles sont vers le rouges plus les galaxies étudiers sont loins. Cette méthode est très précise, mais elle coûte cher et demande beaucoup de temps d'observation, ce qui fait qu'on ne peut pas vraiment l'utiliser pour les centaines de millions de galaxies.
 
-C'est pour cette raison que le redshift photométrique, ou photo-z intervient. Au lieu d'un spectre complet, on prend simplement des images du ciel à travers quelques filtres de couleur assez larges, ce qui permet d'observer un très grand nombre de galaxies en même temps. Cependant, le redshift obtenu est moins précis que celui obtenu avec un spectre les images contiennent moins d'informations. L'objectif est donc de trouver des méthodes qui estiment z le mieux possible à partir des images.
+C'est pour cette raison qu'on souhaite utiliser le redshift photométrique, ou photo-z. Au lieu d'avoir d'un spectre complet, on prend simplement des images du ciel à travers quelques filtres de couleur assez larges, ce qui permet d'observer un très grand nombre de galaxies en même temps. Cependant, le redshift obtenu est moins précis que celui obtenu avec un spectre car les images contiennent moins d'informations. L'objectif est donc de trouver des méthodes qui estiment z le mieux possible à partir des images.
 
 ### 2.2 Le deep learning pour estimer le redshift
 
@@ -93,7 +93,7 @@ formule, à quoi il sert, center_weight
 
 ## 5. Métriques d'évaluation
 
-Pour savoir si notre réseau prédit bien, on utilise plusieurs métriques. Notre réseau donne un intervalle pour chaque galaxie, avec une borne basse et une borne haute, donc on doit vérifier deux choses : est-ce que la prédiction est proche du vrai redshift, et est-ce que l'intervalle est de bonne qualité.
+Pour savoir si notre réseau prédit bien, on utilise plusieurs métriques. Notre réseau donne un intervalle pour chaque galaxie, avec une borne basse et une borne haute, donc on doit vérifier deux choses : si la prédiction est proche du vrai redshift, et si l'intervalle est de bonne qualité.
 
 ### 5.1 Mesure de la précision
 
@@ -107,52 +107,48 @@ La métrique principale est le σ_MAD :
 
 σ_MAD = 1,4826 × médiane( | Δz − médiane(Δz) | )
 
-Elle mesure la dispersion des erreurs. On utilise des médianes plutôt que des moyennes, car la médiane est peu sensible aux valeurs extrêmes : quelques très grosses erreurs ne la font presque pas bouger.
-Le facteur 1,4826 sert à ce que, si les erreurs suivent une loi normale, le σ_MAD soit égal à son écart-type. Ainsi, plus le σ_MAD est petit, plus les prédictions sont précises (Treyer et al., 2025).
+Elle mesure la dispersion des erreurs. On utilise des médianes plutôt que des moyennes, car la médiane est peu sensible aux valeurs extrêmes. Le facteur 1.4826 sert à ce que, si les erreurs suivent une loi normale, le σ_MAD soit égal à son écart-type. Ainsi, plus le σ_MAD est petit, plus les prédictions sont précises (Treyer et al., 2025).
 
 Le biais :
 
 b = Med( ∆z )
 
-Le biais est donc la médiane des erreurs normalisées. Il indique si le réseau a tendance à surestimer (biais positif) ou à sous-estimer (biais négatif) le redshift. Les outliers sont les galaxies pour lesquelles |Δz| > 0,15, c'est-à-dire les prédictions complètement fausses (Treyer et al., 2025). On regarde leur proportion, car le σ_MAD ne les voit presque pas.
+Le biais est donc la médiane des erreurs normalisées. Il indique si le réseau a tendance à surestimer (biais positif) ou à sous-estimer (biais négatif) le redshift.
 
 Les outliers :
 
 η = proportion des galaxies avec |Δz| > 0,15
 
-η est donc la part des prédictions complètement fausses (Treyer et al., 2025). On regarde cette proportion, car le σ_MAD ne les voit presque pas.
+η est donc la part des prédictions complètement fausses (Treyer et al., 2025). On regarde cette proportion, car le σ_MAD ne les voit pas.
 
 Enfin, on calcule aussi la MAE (l'erreur absolue moyenne) et la RMSE (la racine de l'erreur quadratique moyenne) entre la prédiction et le vrai redshift, directement, sans diviser par (1 + z). Comme pour le σ_MAD, ces deux erreurs doivent être les plus petites possible. La RMSE donne plus de poids aux grosses erreurs, car elles sont mises au carré. Si la RMSE est beaucoup plus grande que la MAE, cela veut dire que quelques galaxies ont des erreurs importantes.
 
 
 ### 5.2 Qualité des intervalles
 
-Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses : si l'intervalle contient le vrai redshift, sa largeur, et le score de Winkler, qui combine les deux.
+Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses sur cet intervalle : sa largeur, s'il contient le vrai redshift, et le score de Winkler (score combinenant les deux autres informations).
 
 Le taux d'inclusion :
 
 ir = proportion des galaxies avec borne basse ≤ z_vrai ≤ borne haute
 
-Le taux d'inclusion est donc la part des galaxies dont le vrai redshift se trouve dans l'intervalle prédit. S'il est trop faible, c'est que les intervalles sont trop étroits et ratent souvent le vrai redshift.
-
-Cependant, un intervalle très large contiendrait presque toujours le vrai redshift, sans rien nous apprendre. C'est pour cette raison qu'on regarde aussi la largeur moyenne des intervalles :
+Le taux d'inclusion est donc la part des galaxies dont le vrai redshift se trouve dans l'intervalle prédit. S'il est trop faible, c'est que les intervalles sont trop étroits et ratent souvent le vrai redshift. Cependant, un intervalle trop large contiendrait presque toujours le vrai redshift, sans rien apprendre. C'est pour cette raison qu'on regarde aussi la largeur moyenne des intervalles :
 
 largeur = moyenne(borne haute − borne basse)
 
-On cherche donc un compromis entre le taux d'inclusion et la largeur. Le score de Winkler permet de mesurer ce compromis en un seul nombre. Pour une galaxie, avec un intervalle [l, u] visé à (1 − α) (avec α la part de galaxies qu'on accepte de voir en dehors de l'intervalle et donc 1 − α le taux d'inclusion souhaité) :
+On cherche donc un compromis entre le taux d'inclusion et la largeur. Le score de Winkler permet de mesurer ce compromis en un seul nombre (Winkler, 1972). Pour une galaxie, avec un intervalle [l, u] visé à (1 − α) (avec α la part de galaxies qu'on accepte de voir en dehors de l'intervalle et donc 1 − α le taux d'inclusion souhaité) :
 
 - si z_vrai est dans l'intervalle : W = u − l
 - si z_vrai est en dessous : W = u − l + (2/α) × (l − z_vrai)
 - si z_vrai est au-dessus : W = u − l + (2/α) × (z_vrai − u)
 
-Une galaxie ratée est donc fortement pénalisée, d'autant plus que son redshift est loin de l'intervalle (plus α est petit, plus la pénalité est grande). On fait ensuite la moyenne sur toutes les galaxies. Ainsi, plus le score est petit, meilleur est l'intervalle. Cette métrique sert donc principalement à comparer des modèles entre eux.
+Une galaxie ratée est donc fortement pénalisée, d'autant plus que son redshift est loin de l'intervalle (plus α est petit, plus la pénalité est grande). On fait ensuite la moyenne sur toutes les galaxies. Ainsi, plus le score est petit, meilleur est l'intervalle. Cette métrique est la seule qui utilise, en plus des données, une valeur α qui doit être définie entre 0 et 1. Le score en lui-même ne permet pas de dire si l'intervalle est bon ou non. C'est pourquoi, cette métrique sert principalement, pour les mêmes données d'entrée et le même α, à comparer des modèles entre eux.
 
 On calcule aussi la MAE et la RMSE seulement sur les galaxies dont le vrai redshift est en dehors de l'intervalle. Ces deux métriques sont respectivement nommées oob_mae et oob_rmse (« oob » pour « out of bounds »). L'erreur est mesurée entre le vrai redshift et le centre de l'intervalle, puis divisée par le nombre total de galaxies. On peut donc les comparer directement à la MAE et à la RMSE : plus elles en sont proches, plus l'erreur vient des galaxies ratées par l'intervalle.
 
 ### 5.3 Perte vs métrique
 
-(Donia)
-la perte sert à apprendre (par batch), la métrique sert à juger le modèle (sur tout le jeu)
+
 
 ## 6. Données
 
