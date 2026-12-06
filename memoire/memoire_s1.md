@@ -35,7 +35,7 @@ Master 1 MIASHS - 2026-2027
 ## 1. Introduction
 
 (Antho)
-contexte, problématique, objectifs, plan
+contexte, problématique, objectifs, planz
 
 ## 2. Contexte
 
