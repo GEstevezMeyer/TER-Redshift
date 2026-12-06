@@ -12,11 +12,13 @@ L'objectif est d'entraîner et d'évaluer des modèles capables de prédire un i
   - `src/training/` — modèles, losses, métriques, pipeline de données et boucle d'entraînement
   - `src/utils/` — utilitaires (configuration, tracés de résultats, gestion FITS)
   - `src/results.py` — génération de figures et d'un résumé CSV à partir des résultats sauvegardés
+  - `src/mc_results.py` — cartes de densité `z_pred` vs `z_true` (heatmaps) pour chaque run
   - `src/umap_res.py` — génération de visualisations UMAP pour chaque run sauvegardé
 - `configs/` — configurations d'entraînement au format TOML
 - `data/` — jeux de données (`.npy`) utilisés par le pipeline
 - `res/` — sorties d'entraînement (`<run>.json`, `<run>.pth`)
 - `res_plots/` — figures générées par `src.results`
+- `mc_res/` — heatmaps générées par `src.mc_results`
 - `umap_res/` — figures UMAP générées par `src.umap_res`
 - `notebooks/` — notebooks d'exploration/visualisation
 - `test/` — tests
@@ -84,6 +86,25 @@ Sorties dans `res_plots/` :
 - figures par métrique et figures combinées (par run)
 - séparation du jeu de test indépendant en figures dédiées lorsque plusieurs datasets sont présents
 - `res_plots/results_summary.csv` (valeurs finales par métrique/dataset et noms de loss/métrique)
+
+## Cartes de densité (heatmaps)
+
+Générer les cartes de densité de `z_true` contre le centre de l'intervalle prédit
+`(y_low + y_sup) / 2` pour chaque run :
+
+```bash
+python -m src.mc_results
+```
+
+Options (`python -m src.mc_results --help`), avec les valeurs par défaut entre parenthèses :
+`--datasets` (`train validation test`), `--max-samples` (10000, 0 = tous),
+`--validation-size` (0.2), `--seed` (42), `--batch-size` (512), `--bins` (200),
+`--threshold` (0.15).
+
+Sorties dans `mc_res/<run>/` : `<dataset>_heatmap.png` pour chaque dataset demandé,
+ainsi que `mc_res/heatmap_summary.csv` (statistiques photo-z par run/dataset).
+Les splits sont reproduits avec le pipeline d'entraînement : `train`/`validation`
+sont issus du jeu d'entraînement et `test` est le jeu de test indépendant.
 
 ## Visualisation UMAP
 

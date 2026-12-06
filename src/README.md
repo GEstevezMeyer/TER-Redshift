@@ -8,6 +8,7 @@ Ce répertoire contient le code source principal du projet (entraînement, éval
 src/
 ├── __init__.py
 ├── results.py          # Génération de figures de métriques et résumé CSV depuis res/
+├── mc_results.py       # Cartes de densité z_pred vs z_true (heatmaps) par run
 ├── umap_res.py         # Génération de figures UMAP par run (données + modèle)
 ├── z_res.py            # Histogrammes y_true / y_low / y_sup par run
 ├── training/           # Cœur entraînement: architectures, losses, métriques, pipeline, boucle
@@ -31,6 +32,24 @@ Exécution :
 
 ```bash
 python -m src.results
+```
+
+### `mc_results.py`
+
+Cartes de densité (heatmaps) de `z_true` contre le centre de l'intervalle prédit
+`(y_low + y_sup) / 2`, pour chaque run.
+
+- Entrées : paires `res/<run>.json` et `res/<run>.pth`
+- Sortie : `mc_res/<run>/<dataset>_heatmap.png` et `mc_res/heatmap_summary.csv`
+- Les splits `train`, `validation` et `test` sont reproduits avec `load_all_splits` :
+  `train`/`validation` proviennent du jeu d'entraînement (même split que l'entraînement)
+  et `test` est le jeu de test indépendant
+- Options CLI : `--datasets` (train validation test), `--max-samples` (10000, 0 = tous),
+  `--validation-size` (0.2), `--seed` (42), `--batch-size` (512), `--bins` (200),
+  `--threshold` (0.15)
+
+```bash
+python -m src.mc_results
 ```
 
 ### `umap_res.py`

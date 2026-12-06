@@ -21,4 +21,5 @@ res/
 res_plots/
 umap_res/
 z_res/
+mc_res/
 .pytest_cache 
