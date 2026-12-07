@@ -41,11 +41,13 @@ contexte, problématique, objectifs, plan
 
 ### 2.1 Le redshift : photométrie contre spectroscopie
 
-En astrophysique, le décalage vers le rouge, aussi appelé redshift est un phénomène qui vient de l'expansion de l'Univers. Quand la lumière d'une galaxie lointaine voyage jusqu'à nous, l'espace qu'elle traverse s'étire, et sa longueur d'onde s'allonge progressivement avec lui. Les raies du spectre de la galaxie se retrouvent alors "décalées vers le rouge", d'où le nom. On note ce décalage z. Le redshift est directement lié à la distance de la galaxie : plus z est grand, plus la galaxie est loin. Cette mesure de distance est utilisée dans beaucoup de domaines, de l'étude de la formation et de l'évolution des galaxies jusqu'à la cosmologie de précision (Salvato et al., 2019 ; Newman & Gruen, 2022).
+En astrophysique, le décalage vers le rouge, aussi appelé redshift est un phénomène qui vient de l'expansion de l'Univers. Quand la lumière d'une galaxie lointaine voyage jusqu'à nous, l'espace qu'elle traverse s'étire, et sa longueur d'onde s'allonge progressivement avec lui. Les raies du spectre de la galaxie se retrouvent alors "décalées vers le rouge", d'où le nom. On note ce décalage z. Le redshift est directement lié à la distance de la galaxie à notre planete : plus z est grand, plus la galaxie est loin. Cette mesure de distance est utilisée dans beaucoup de domaines, de l'étude de la formation et de l'évolution des galaxies jusqu'à la cosmologie de précision (Salvato et al., 2019 ; Newman & Gruen, 2022).
 
-La méthode classique pour mesurer ce z est la spectroscopie. On décompose la lumière de la galaxie en un spectre détaillé, et on regarde où se trouvent les raies. Plus elles sont vers le rouges plus les galaxies étudiers sont loins. Cette méthode est très précise, mais elle coûte cher et demande beaucoup de temps d'observation, ce qui fait qu'on ne peut pas vraiment l'utiliser pour les centaines de millions de galaxies.
+Le décalage z est défini à partir de la longueur d'onde émise par la galaxie et de celle qu'on observe : z = (λ_observée − λ_émise) / λ_émise (Hogg, 1999). On peut alors écrire : λ_observée = (1 + z) × λ_émise. Le facteur (1 + z) est alors un facteur d'étirement de la lumière. Plus il est grand, plus la galaxie observée est loin.
 
-C'est pour cette raison qu'on souhaite utiliser le redshift photométrique, ou photo-z. Au lieu d'avoir d'un spectre complet, on prend simplement des images du ciel à travers quelques filtres de couleur assez larges, ce qui permet d'observer un très grand nombre de galaxies en même temps. Cependant, le redshift obtenu est moins précis que celui obtenu avec un spectre car les images contiennent moins d'informations. L'objectif est donc de trouver des méthodes qui estiment z le mieux possible à partir des images.
+La méthode classique pour mesurer ce z est la spectroscopie. Cette méthode consiste à décomposer la lumière de la galaxie en un spectre détaillé, et on regarde où se trouvent les raies. Plus elles sont vers le rouges plus les galaxies étudiers sont loins. Cette méthode est très précise, mais aussi très coûteuse et demande beaucoup de temps, ce qui rend compliquer son utilisation pour les centaines de millions de galaxies.
+
+C'est pour cette raison qu'on souhaite utiliser le redshift photométrique, ou photo-z. Au lieu d'avoir d'un spectre complet, on prend simplement des images du ciel à travers quelques filtres de couleur, ce qui permet d'observer un très grand nombre de galaxies en même temps. Cependant, le redshift obtenu est moins précis que celui obtenu avec un spectre car les images contiennent moins d'informations. L'objectif est donc de trouver des méthodes qui estiment z le mieux possible à partir des images.
 
 ### 2.2 Le deep learning pour estimer le redshift
 
@@ -94,6 +96,7 @@ formule, à quoi il sert, center_weight
 ## 5. Métriques d'évaluation
 
 Pour savoir si notre réseau prédit bien, on utilise plusieurs métriques. Notre réseau donne un intervalle pour chaque galaxie, avec une borne basse et une borne haute, donc on doit vérifier deux choses : si la prédiction est proche du vrai redshift, et si l'intervalle est de bonne qualité.
+Avant de calculer nos métriques, nous dénormalisons les prédictions et les vrais redshifts, pour les remettre à leurs valeurs d'origine. En effet, pendant l'entraînement, le redshift est ramené entre −1 et 1. Les métriques calculées sur ces valeurs transformées n'auraient pas de sens.
 
 ### 5.1 Mesure de la précision
 
@@ -101,13 +104,14 @@ Pour mesurer la précision, plusieurs métriques ont été mises en place : σ_M
 
 Δz = (z_prédit − z_vrai) / (1 + z_vrai)
 
-On divise par (1 + z_vrai) car l'erreur attendue grandit naturellement avec le redshift : (1 + z) est le facteur d'étirement de la lumière de la galaxie. Cela permet de comparer de la même façon les erreurs sur les galaxies proches et sur les galaxies lointaines (Treyer et al., 2025). C'est à partir de ces erreurs normalisées que le σ_MAD, le biais et les outliers sont calculés.
+On divise par (1 + z_vrai), le facteur d'étirement de la lumière vu en partie 2.1. En effet, les filtres ont une précision relative fixe et comme la lumière des galaxies lointaines est plus étirée, l'erreur sur leur redshift grandit avec (1 + z). Diviser l'erreur de prédiction par (1 + z) enlève alors cette dépendance et permet de comparer toutes les galaxies sur la même échelle (Wolf et al., 2004).
+C'est à partir de ces erreurs normalisées Δz que le σ_MAD, le biais et les outliers sont calculés.
 
 La métrique principale est le σ_MAD :
 
 σ_MAD = 1,4826 × médiane( | Δz − médiane(Δz) | )
 
-Elle mesure la dispersion des erreurs. On utilise des médianes plutôt que des moyennes, car la médiane est peu sensible aux valeurs extrêmes. Le facteur 1.4826 sert à ce que, si les erreurs suivent une loi normale, le σ_MAD soit égal à son écart-type. Ainsi, plus le σ_MAD est petit, plus les prédictions sont précises (Treyer et al., 2025).
+Elle mesure la dispersion des erreurs. On utilise des médianes plutôt que des moyennes, car la médiane est peu sensible aux valeurs extrêmes. Le facteur 1,4826 sert à ce que, si les erreurs suivent une loi normale, le σ_MAD soit égal à son écart-type. Ainsi, plus le σ_MAD est petit, plus les prédictions sont précises (Treyer et al., 2025).
 
 Le biais :
 
@@ -119,14 +123,14 @@ Les outliers :
 
 η = proportion des galaxies avec |Δz| > 0,15
 
-η est donc la part des prédictions complètement fausses (Treyer et al., 2025). On regarde cette proportion, car le σ_MAD ne les voit pas.
+η est donc la part des prédictions complètement fausses (Treyer et al., 2025). On regarde cette proportion, car le σ_MAD ne les voit presque pas.
 
 Enfin, on calcule aussi la MAE (l'erreur absolue moyenne) et la RMSE (la racine de l'erreur quadratique moyenne) entre la prédiction et le vrai redshift, directement, sans diviser par (1 + z). Comme pour le σ_MAD, ces deux erreurs doivent être les plus petites possible. La RMSE donne plus de poids aux grosses erreurs, car elles sont mises au carré. Si la RMSE est beaucoup plus grande que la MAE, cela veut dire que quelques galaxies ont des erreurs importantes.
 
 
 ### 5.2 Qualité des intervalles
 
-Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses sur cet intervalle : sa largeur, s'il contient le vrai redshift, et le score de Winkler (score combinenant les deux autres informations).
+Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses sur cet intervalle : sa largeur, s'il contient le vrai redshift, et le score de Winkler (score combinant les deux autres informations).
 
 Le taux d'inclusion :
 
@@ -148,13 +152,13 @@ On calcule aussi la MAE et la RMSE seulement sur les galaxies dont le vrai redsh
 
 ### 5.3 Perte vs métrique
 
-La fonction de perte et les métriques servent toutes les deux à mesurer l'erreur du réseau, mais elles ne jouent pas le même rôle.
+La fonction de perte et les métriques servent toutes les deux à mesurer l'erreur du réseau, mais elles n'ont pas le même rôle.
 
-La fonction de perte sert à l'apprentissage. Elle est calculée sur chaque petit paquet de galaxies (un batch), et le réseau modifie ses poids pour la faire baisser. Pour cela, elle doit être dérivable. Dans notre code, elle est calculée sur les valeurs normalisées du redshift, entre −1 et 1.
+La fonction de perte sert à l'apprentissage. Elle est calculée sur chaque batch, et le réseau modifie ses poids pour la faire baisser. Pour cela, on utilise la descente de gradient, c'est-à-dire qu'on calcule la dérivée de la perte par rapport à chaque poids, ce qui indique dans quel sens les modifier pour réduire l'erreur. C'est pour cette raison que la fonction de perte doit être dérivable. Dans notre code, elle est calculée sur les valeurs normalisées du redshift, entre −1 et 1.
 
-Les métriques servent à juger le modèle. Elles sont calculées une seule fois sur tout un jeu de données, à la fin de chaque epoch, et n'ont pas besoin d'être dérivables. On les calcule sur les vraies valeurs du redshift, après la dénormalisation, pour pouvoir être interprétées et comparées aux résultats des autres recherches (celles de nos référents).
+Les métriques servent à juger un modèle. Elles sont calculées une seule fois sur tout un jeu de données, à la fin de chaque epoch, et n'ont pas besoin d'être dérivables. On les calcule sur les vraies valeurs du redshift, après la dénormalisation, pour pouvoir les interprétées et les comparées aux résultats des autres recherches (celles de nos référents).
 
-Les médianes du σ_MAD se dérivent mal et se calculent sur tout le jeu de données, tandis que la perte doit être dérivable et calculée sur chaque batch. Ainsi, même si on cherche à obtenir le plus petit σ_MAD possible, il est difficile de l'utiliser comme perte. Cependant, il reste très bien pour évaluer les prédictions.
+La métrique principale que nous cherchons à minimiser est le σ_MAD. Or il se calcule sur des médianes, et ces médianes se dérivent mal. Ainsi, même si on cherche à obtenir le plus petit σ_MAD possible, il est difficile de l'utiliser comme perte. Cependant, il reste très utile pour évaluer les prédictions.
 
 ## 6. Données
 
