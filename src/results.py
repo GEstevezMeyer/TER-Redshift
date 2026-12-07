@@ -1,9 +1,14 @@
 import csv
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+
 from src.utils.plots import (
+    INDEPENDENT_TEST_DATASET,
     METRIC_KEYS,
-    VALIDATION_DATASET,
+    RES_DIR,
     get_dataset_names,
     get_datasets,
     get_names,
@@ -14,47 +19,63 @@ from src.utils.plots import (
 
 
 def main():
-    res_dir = Path("./res")
+    res_dir = RES_DIR
     out_root = Path("./res_plots")
     out_root.mkdir(parents=True, exist_ok=True)
 
+    print(f"Working directory : {Path.cwd()}")
+    print(f"Results directory : {res_dir.resolve()}")
+    print(f"Output directory  : {out_root.resolve()}")
+
     results = load_results(res_dir)
+    print(f"Runs found        : {list(results)}")
+    if not results:
+        print("No .json file found in res/ -> nothing to do.")
+        return
+
     summary_rows = []
 
     for run_name, data in results.items():
+        print(f"\n=== [{run_name}] ===")
         run_dir = out_root / run_name
         run_dir.mkdir(parents=True, exist_ok=True)
 
-                                                                            
-                                                                                
+        # --------------------------------------------------------------
+        # Metric curves
+        # --------------------------------------------------------------
         names = get_dataset_names(data)
-        split_validation = VALIDATION_DATASET in names and len(names) > 1
-        exclude_validation = {VALIDATION_DATASET} if split_validation else set()
+        print(f"[{run_name}] datasets in json: {names}")
+        split_independent_test = INDEPENDENT_TEST_DATASET in names and len(names) > 1
+        exclude_independent_test = (
+            {INDEPENDENT_TEST_DATASET} if split_independent_test else set()
+        )
 
-                                                                    
         for key in METRIC_KEYS:
-            plot_metric(run_name, data, run_dir, key, exclude=exclude_validation)
-            if split_validation:
+            plot_metric(run_name, data, run_dir, key, exclude=exclude_independent_test)
+            if split_independent_test:
                 plot_metric(
                     run_name,
                     data,
                     run_dir,
                     key,
-                    include={VALIDATION_DATASET},
-                    filename_suffix=f"_{VALIDATION_DATASET}",
+                    include={INDEPENDENT_TEST_DATASET},
+                    filename_suffix=f"_{INDEPENDENT_TEST_DATASET}",
                 )
 
-                                                                     
-        plot_all_metrics(run_name, data, run_dir, exclude=exclude_validation)
-        if split_validation:
+        plot_all_metrics(run_name, data, run_dir, exclude=exclude_independent_test)
+        if split_independent_test:
             plot_all_metrics(
                 run_name,
                 data,
                 run_dir,
-                include={VALIDATION_DATASET},
-                filename_suffix=f"_{VALIDATION_DATASET}",
+                include={INDEPENDENT_TEST_DATASET},
+                filename_suffix=f"_{INDEPENDENT_TEST_DATASET}",
             )
+        print(f"[{run_name}] metric figures written to {run_dir.resolve()}")
 
+        # --------------------------------------------------------------
+        # CSV row (last value of each metric)
+        # --------------------------------------------------------------
         loss_name, metric_name = get_names(data)
         datasets = get_datasets(data)
 
@@ -68,10 +89,13 @@ def main():
             for key in METRIC_KEYS:
                 values = dataset_metrics.get(key, [])
                 row[f"{key}_last_{dataset_name}"] = values[-1] if values else None
+
         summary_rows.append(row)
 
+    # ------------------------------------------------------------------
+    # Summary CSV
+    # ------------------------------------------------------------------
     if summary_rows:
-                                                                                
         fieldnames = []
         for row in summary_rows:
             for key in row:
@@ -83,6 +107,9 @@ def main():
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(summary_rows)
+        print(f"\nSummary CSV written to {csv_path.resolve()}")
+
+    print("Done.")
 
 
 if __name__ == "__main__":
