@@ -68,6 +68,7 @@ class GeneralMetricsEvaluation(nn.Module):
 
         return mae, rmse, oob_mae, oob_rmse, in_range_rate
 
+
 class IntervalWidth(nn.Module):
     def __init__(self):
         super().__init__()
@@ -131,4 +132,32 @@ class Biais(nn.Module):
         center = (upper + lower)/2
         err = (center - reel)/(1 + reel)
 
-        return err.mean().item()
+        return torch.quantile(err, 0.5).item()
+
+
+class Outliers(nn.Module):
+    def __init__(self, seuil=0.15):
+        super().__init__()
+        self.seuil = seuil
+
+    def par_galaxie(self, pred: list[list[float]], reel: list[float]) -> torch.Tensor:
+        pred, reel = torch.as_tensor(pred, dtype=torch.float), torch.as_tensor(reel, dtype=torch.float)
+
+        reel = reel.reshape(-1)
+        if pred.dim() > 2:
+            pred = pred.reshape(pred.shape[0], -1)
+        if pred.dim() == 1:
+            pred = pred.reshape(-1, 2)
+
+        lower = pred[:, 0]
+        upper = pred[:, 1]
+
+        centre = (lower + upper)/2
+
+        err = (centre - reel) / (1 + reel)
+        outlier = err.abs() > self.seuil
+
+        return outlier.float()
+
+    def forward(self, pred: list[list[float]], reel: list[float]) -> float:
+        return self.par_galaxie(pred, reel).mean().item()
