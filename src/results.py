@@ -1,4 +1,5 @@
 import csv
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -18,7 +19,7 @@ from src.utils.plots import (
 )
 
 
-def main():
+def main(unique_graphique=False):
     res_dir = RES_DIR
     out_root = Path("./res_plots")
     out_root.mkdir(parents=True, exist_ok=True)
@@ -46,6 +47,10 @@ def main():
         names = get_dataset_names(data)
         print(f"[{run_name}] datasets in json: {names}")
         split_independent_test = INDEPENDENT_TEST_DATASET in names and len(names) > 1
+
+        if unique_graphique:
+            split_independent_test = False
+
         exclude_independent_test = (
             {INDEPENDENT_TEST_DATASET} if split_independent_test else set()
         )
@@ -113,4 +118,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Graphiques des resultats")
+    parser.add_argument("--unique_graphique", action="store_true",
+                        help="train, validation et test dans le meme graphique")
+    args = parser.parse_args()
+    main(args.unique_graphique)
