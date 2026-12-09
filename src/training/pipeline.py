@@ -12,7 +12,10 @@ VALIDATION_SIZE_DEFAULT = 0.2
 
 
 def _load_valid_xy(chemin):
-    """Load one ``.npy`` file and drop samples with an invalid target."""
+    """Load one ``.npy`` file and drop samples with an invalid target.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     donnees = np.load(chemin, allow_pickle=True).item()
     x = np.asarray(donnees[LATENT_KEY], dtype=np.float32)
     y = np.asarray(donnees[TARGET_KEY], dtype=np.float32)

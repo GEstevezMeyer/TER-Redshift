@@ -20,6 +20,10 @@ from src.utils.plots import (
 
 
 def main(unique_graphique=False):
+    """Plot training/evaluation metric curves and export a summary CSV for all runs in res/.
+
+    Implemented by: Gabriel Estévez Meyer, modified by: Donia Alfonsi (--unique_graphique option)
+    """
     res_dir = RES_DIR
     out_root = Path("./res_plots")
     out_root.mkdir(parents=True, exist_ok=True)

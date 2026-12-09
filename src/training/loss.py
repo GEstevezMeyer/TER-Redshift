@@ -10,6 +10,10 @@ class RMSELoss(nn.Module):
     Implemented by: Anthony Miranda
     """
     def __init__(self, reduction: str = "mean", eps: float = 1e-8):
+        """Initialize the RMSE reduction mode and numerical stability epsilon.
+
+        Implemented by: Anthony Miranda
+        """
         super().__init__()
         self.reduction = reduction
         self.eps = eps
@@ -29,6 +33,10 @@ class IntervalRMSELoss(nn.Module):
     Implemented by: Anthony Miranda
     """
     def __init__(self, mode: str = "combined", eps: float = 1e-8):
+        """Initialize the interval RMSE aggregation mode and numerical stability epsilon.
+
+        Implemented by: Anthony Miranda
+        """
         super().__init__()
         assert mode in ("combined", "separate", "midpoint"), \
             "mode doit être 'combined', 'separate' ou 'midpoint'"
@@ -67,17 +75,16 @@ class IntervalRMSELoss(nn.Module):
 
 
 class IntervalQuantileLoss(nn.Module):
-    """Pinball (quantile) loss for interval prediction.
+    """Compute pinball quantile loss on lower and upper interval bounds with optional center regularization.
 
-    The lower output is trained as the ``alpha / 2`` quantile and the upper
-    output as the ``1 - alpha / 2`` quantile.  Unlike ``IntervalRMSELoss``,
-    this objective does not force both bounds toward the same point target,
-    so the network has an incentive to produce a non-zero interval width.
-
-    ``alpha`` is the expected miscoverage: ``alpha=0.1`` targets a 90% interval.
+    Implemented by: Gabriel Estévez Meyer
     """
 
     def __init__(self, alpha: float = 0.1, center_weight: float = 1.0):
+        """Initialize the target miscoverage level and center loss weight.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         assert 0.0 < alpha < 1.0, "alpha must be in (0, 1)"
         self.alpha = alpha
@@ -87,6 +94,10 @@ class IntervalQuantileLoss(nn.Module):
 
     @staticmethod
     def _pinball(error: Tensor, q: float) -> Tensor:
+        """Compute the pinball quantile loss for a given error tensor and quantile level.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return torch.maximum(q * error, (q - 1.0) * error)
 
     def forward(
@@ -95,6 +106,10 @@ class IntervalQuantileLoss(nn.Module):
         y_sup: Tensor,
         target: Tensor | tuple[Tensor, Tensor],
     ) -> Tensor:
+        """Compute the combined quantile and midpoint MSE loss for predicted intervals.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if isinstance(target, (tuple, list)):
             t_low, t_sup = target
         else:
@@ -114,9 +129,16 @@ class IntervalQuantileLoss(nn.Module):
 
 
 class WinklerLoss(nn.Module):
-    """Differentiable version of the Winkler score (lower is better)."""
+    """Compute the differentiable Winkler interval score loss.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
 
     def __init__(self, alpha: float = 0.1):
+        """Initialize the Winkler loss miscoverage level alpha.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         assert 0.0 < alpha < 1.0, "alpha must be in (0, 1)"
         self.alpha = alpha
@@ -127,6 +149,10 @@ class WinklerLoss(nn.Module):
         y_sup: Tensor,
         target: Tensor | tuple[Tensor, Tensor],
     ) -> Tensor:
+        """Compute the mean differentiable Winkler score for predicted intervals.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if isinstance(target, (tuple, list)):
             t_low, t_sup = target
         else:
@@ -139,11 +165,23 @@ class WinklerLoss(nn.Module):
 
 
 class SWRMSE_WS(nn.Module):
+    """Compute the sample-wise switch loss between interval width inside bounds and center RMSE outside.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self, eps=1e-8):
+        """Initialize the numerical stability epsilon term.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.eps = eps
 
     def forward(self, y_low, y_sup, y_true):
+        """Compute the mean sample-wise width/center-RMSE switch loss.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if y_true.dim() == 1:
             y_true = y_true.unsqueeze(1)
         if y_low.dim() == 1:
@@ -161,11 +199,23 @@ class SWRMSE_WS(nn.Module):
         return loss_per_sample.mean()
 
 class SWRMSE_RMSEb(nn.Module):
+    """Compute the sample-wise switch loss between symmetric bound RMSE inside bounds and center RMSE outside.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self, eps=1e-8):
+        """Initialize the numerical stability epsilon term.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.eps = eps
 
     def forward(self, y_low, y_sup, y_true):
+        """Compute the mean sample-wise RMSEb/center-RMSE switch loss.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if y_true.dim() == 1:
             y_true = y_true.unsqueeze(1)
         if y_low.dim() == 1:
@@ -186,20 +236,23 @@ class SWRMSE_RMSEb(nn.Module):
         return loss_per_sample.mean()
 
 class RMSEb(nn.Module):
-    """RMSEb loss for interval predictions.
+    """Compute the symmetric root mean squared error over both predicted interval bounds.
 
-    Penalises both bounds symmetrically against the target:
-
-        sqrt( ((y_true - y_low)^2 + (y_true - y_sup)^2) / 2 + eps )
-
-    This is the standalone counterpart of the RMSEb term used inside
-    ``SWRMSE_RMSEb`` (same formula), without the inside/outside switch.
+    Implemented by: Gabriel Estévez Meyer
     """
     def __init__(self, eps: float = 1e-8):
+        """Initialize the numerical stability epsilon term.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.eps = eps
 
     def forward(self, y_low: Tensor, y_sup: Tensor, y_true: Tensor) -> Tensor:
+        """Compute the mean symmetric bound RMSE against the true target.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if y_true.dim() == 1:
             y_true = y_true.unsqueeze(1)
         if y_low.dim() == 1:
@@ -214,11 +267,23 @@ class RMSEb(nn.Module):
 
 
 class WorstBound_RMSE(nn.Module): 
+    """Compute the mean worst-case RMSE across the lower and upper predicted interval bounds.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self,eps):
+        """Initialize the numerical stability epsilon term.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.eps = eps
 
     def forward(self,y_low,y_sup,y_true) -> float:
+        """Compute the mean elementwise maximum RMSE between the two bounds and the target.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
 
         if y_true.dim() == 1:
             y_true = y_true.unsqueeze(1)

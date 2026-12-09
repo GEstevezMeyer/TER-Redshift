@@ -7,6 +7,10 @@ from src.training.training import _unwrap_dataset, save_results
 
 
 def _save_dataset(path, x, y):
+    """Save synthetic latent features and targets to a NumPy file for pipeline tests.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     np.save(
         path,
         {
@@ -18,6 +22,10 @@ def _save_dataset(path, x, y):
 
 
 def test_calcul_stats_uses_both_files_and_filters_invalid_targets(tmp_path):
+    """Verify that calcul_stats computes joint feature bounds and filters invalid targets across datasets.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     train_path = tmp_path / "train.npy"
     test_path = tmp_path / "test.npy"
 
@@ -39,6 +47,10 @@ def test_calcul_stats_uses_both_files_and_filters_invalid_targets(tmp_path):
 
 
 def test_calcul_stats_sanitizes_zero_ranges(tmp_path):
+    """Verify that calcul_stats replaces near-zero feature and target spans with 1.0.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     train_path = tmp_path / "train.npy"
     test_path = tmp_path / "test.npy"
 
@@ -52,6 +64,10 @@ def test_calcul_stats_sanitizes_zero_ranges(tmp_path):
 
 
 def test_espace_latent_sanitizes_provided_stats(tmp_path):
+    """Verify that EspaceLatent replaces zero ranges in externally provided statistics with 1.0.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     path = tmp_path / "data.npy"
     _save_dataset(path, [[1.0, 2.0], [1.0, 4.0]], [1.0, 2.0])
 
@@ -70,6 +86,10 @@ def test_espace_latent_sanitizes_provided_stats(tmp_path):
 
 
 def test_main_pipeline_exposes_three_datasets_with_shared_stats(tmp_path, monkeypatch):
+    """Verify that main_pipeline builds train, validation, and test loaders sharing identical normalization stats.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     train_path = tmp_path / "train.npy"
     test_path = tmp_path / "test.npy"
 
@@ -101,6 +121,10 @@ def test_main_pipeline_exposes_three_datasets_with_shared_stats(tmp_path, monkey
 
 
 def test_main_pipeline_rejects_invalid_validation_size():
+    """Verify that main_pipeline raises a ValueError when validation_size is outside (0, 1).
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     try:
         pipeline.main_pipeline(batch_size=2, validation_size=1.5)
     except ValueError as exc:
@@ -110,6 +134,10 @@ def test_main_pipeline_rejects_invalid_validation_size():
 
 
 def test_unwrap_dataset_handles_nested_subsets(tmp_path):
+    """Verify that _unwrap_dataset retrieves the base EspaceLatent dataset from nested Subsets.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     path = tmp_path / "data.npy"
     _save_dataset(path, [[0.0], [1.0], [2.0]], [1.0, 2.0, 3.0])
 
@@ -120,6 +148,10 @@ def test_unwrap_dataset_handles_nested_subsets(tmp_path):
 
 
 def test_save_results_creates_res_directory(tmp_path, monkeypatch):
+    """Verify that save_results creates the res directory and writes both JSON and checkpoint files.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     monkeypatch.chdir(tmp_path)
     model = torch.nn.Linear(2, 2)
 

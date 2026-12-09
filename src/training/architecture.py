@@ -26,20 +26,40 @@ ACTIVATION_FUNCTION_REGISTERY = {
 
 
 class NeuroneMacSum(nn.Module):
+    """Differentiable Choquet-like neuron producing interval bounds from real-valued inputs.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     @staticmethod
     def _diff(c: Tensor) -> Tensor:
+        """Compute discrete first differences along the last dimension.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         zeros = torch.zeros_like(c[..., :1])
         return c - torch.cat([zeros, c[..., :-1]], dim=-1)
 
     @staticmethod
     def _reorder(x: Tensor, idx: Tensor) -> Tensor:
+        """Reorder input features along the last dimension using sorted weight indices.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return x.gather(2, idx.unsqueeze(0).expand(x.shape[0], -1, -1))
 
     @staticmethod
     def _dot(w: Tensor, d: Tensor) -> Tensor:
+        """Compute the batched dot product between weights and cumulative differences.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return (w.unsqueeze(-2) @ d.unsqueeze(-1)).squeeze(-1).squeeze(-1)
 
     def __init__(self, n_in: int, n_out: int):
+        """Initialize the neuron weight parameters with scaled normal initialization.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.n_in = n_in
         self.n_out = n_out
@@ -47,6 +67,10 @@ class NeuroneMacSum(nn.Module):
         self.parametres = nn.Parameter(torch.empty(n_out, n_in).normal_(0.0, std))
 
     def forward(self, x):
+        """Compute lower and upper interval bounds for point-valued inputs.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         squeeze = x.dim() == 1
         if squeeze:
             x = x.unsqueeze(0)
@@ -76,10 +100,22 @@ class NeuroneMacSum(nn.Module):
 
 
 class ConjunctiveExtension(NeuroneMacSum):
+    """Interval-valued MacSum neuron using the conjunctive extension operator.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self, *args, **kwargs):
+        """Initialize the conjunctive MacSum neuron parameters.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__(*args, **kwargs)
 
     def forward(self, x_low: torch.Tensor, x_sup: torch.Tensor):
+        """Propagate lower and upper input bounds through the conjunctive extension.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         squeeze = x_low.dim() == 1
         if squeeze:
             x_low = x_low.unsqueeze(0)
@@ -124,10 +160,22 @@ class ConjunctiveExtension(NeuroneMacSum):
 
 
 class DisjunctiveExtension(NeuroneMacSum):
+    """Interval-valued MacSum neuron using the disjunctive extension operator.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self, *args, **kwargs):
+        """Initialize the disjunctive MacSum neuron parameters.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__(*args, **kwargs)
 
     def forward(self, x_low: torch.Tensor, x_sup: torch.Tensor):
+        """Propagate lower and upper input bounds through the disjunctive extension.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         squeeze = x_low.dim() == 1
         if squeeze:
             x_low = x_low.unsqueeze(0)
@@ -171,12 +219,28 @@ class DisjunctiveExtension(NeuroneMacSum):
         return y_low, y_sup
 
 class MinMax(nn.Module):
+    """Module ordering two bound tensors elementwise into (min, max).
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def forward(self, a, b):
+        """Return elementwise minimum and maximum of two tensors.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return torch.minimum(a, b), torch.maximum(a, b)
 
 
 class MacSumDenseMinMax(nn.Module):
+    """MacSum layer followed by a dense MLP head and elementwise min-max bound ordering.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def reset_parameters(self):
+        """Initialize linear layers in the dense head with Kaiming normal weights and zero biases.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         for module in self.ForwardPass.modules():
             if isinstance(module, nn.Linear):
                 nn.init.kaiming_normal_(module.weight, nonlinearity="leaky_relu")
@@ -186,6 +250,10 @@ class MacSumDenseMinMax(nn.Module):
     def __init__(self, MacSumIn: int, MacSumOut: int, output_size: int, linearStart: int,
                  linearN: int, increment: int,p_dropout:int, extension_type: str = "point", 
                  activation_function: str = "relu"):
+        """Build the MacSum layer, dropout, dense MLP head, and min-max ordering block.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.MacSumIn = MacSumIn
         self.MacSumOut = MacSumOut
@@ -237,6 +305,10 @@ class MacSumDenseMinMax(nn.Module):
         
 
     def forward(self, x_low: torch.Tensor, x_sup: torch.Tensor = None):
+        """Compute ordered lower and upper interval predictions through the MacSum and MLP layers.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         if self.extension_type == "point":
             x_low_mac, x_sup_mac = self.MacSum(x_low)
             x_low_mac, x_sup_mac = self.dropout(x_low_mac), self.dropout(x_sup_mac)
@@ -250,8 +322,16 @@ class MacSumDenseMinMax(nn.Module):
 
 
 class ArchitectureMacSum(nn.Module):
+    """Multi-block MacSum network alternating point, disjunctive, and conjunctive interval layers.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self, input_shape, lis_MacSumOut, lis_output_size, lis_activation,
                  lis_increments, lis_linears_start, lis_LinearN,p_dropout:int):
+        """Construct sequential MacSumDenseMinMax blocks from per-layer configuration lists.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
 
         assert all(i in ACTIVATION_FUNCTION_REGISTERY for i in lis_activation), "one of the activation function is not in the registery"
@@ -290,6 +370,10 @@ class ArchitectureMacSum(nn.Module):
             current_input_shape = output_size
 
     def forward(self, x: torch.Tensor, x_sup: torch.Tensor = None):
+        """Propagate inputs sequentially through all MacSumDenseMinMax blocks.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         x_low = x
         for i, block in enumerate(self.blocks):
             if i == 0:
@@ -302,11 +386,23 @@ class ArchitectureMacSum(nn.Module):
 
 
 class SimpleMacSum(nn.Module): 
+    """Single-neuron MacSum baseline model mapping input features to an interval.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     def __init__(self,input_size): 
+        """Initialize the single-output NeuroneMacSum layer.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         super().__init__()
         self.Macsum = NeuroneMacSum(input_size,1)
 
     def forward(self,x):
+        """Compute lower and upper interval bounds for the input tensor.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return self.Macsum(x)
 
 

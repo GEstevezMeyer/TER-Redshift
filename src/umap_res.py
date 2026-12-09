@@ -74,7 +74,10 @@ def compute_umap(
     min_dist: float = MIN_DIST,
     seed: int = SEED,
 ):
-    """Fit UMAP on train and project validation and independent test into that space."""
+    """Fit UMAP on train and project validation and independent test into that space.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     n_train = len(train.latent)
     if n_train < 3:
         raise ValueError("UMAP requires at least 3 samples in the training split")
@@ -99,7 +102,10 @@ def plot_umap_dataset(
     values: dict[str, np.ndarray],
     out_path: str | Path,
 ) -> Path:
-    """Save one figure with y_true / y_low / y_sup for a single dataset."""
+    """Save one figure with y_true / y_low / y_sup for a single dataset.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     all_values = np.concatenate([values[key] for key in PLOT_KEYS])
     vmin, vmax = float(np.nanmin(all_values)), float(np.nanmax(all_values))
     if vmin == vmax:
@@ -141,7 +147,10 @@ def plot_umap_error(
     error: np.ndarray,
     out_path: str | Path,
 ) -> Path:
-    """Save a UMAP figure colored by ``y_true - (y_low + y_sup) / 2``."""
+    """Save a UMAP figure colored by ``y_true - (y_low + y_sup) / 2``.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     error = np.asarray(error, dtype=np.float64)
     finite = np.isfinite(error)
     abs_max = float(np.max(np.abs(error[finite]))) if np.any(finite) else 0.0
@@ -174,6 +183,10 @@ def plot_umap_error(
 
 
 def main():
+    """Generate UMAP latent-space and midpoint-error figures for every run stored in res/.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     parser = argparse.ArgumentParser(description="Build UMAP figures for every run stored in res/.")
     parser.add_argument(
         "--max-samples",

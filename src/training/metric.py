@@ -217,4 +217,8 @@ class Outliers(nn.Module):
         return outlier.float()
 
     def forward(self, pred: list[list[float]], reel: list[float]) -> float:
+        """Return the mean outlier fraction across galaxies.
+
+        Implemented by: Donia Alfonsi
+        """
         return self.par_galaxie(pred, reel).mean().item()
