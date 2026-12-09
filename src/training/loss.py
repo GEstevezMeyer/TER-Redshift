@@ -5,8 +5,9 @@ from torch import Tensor
 
 
 class RMSELoss(nn.Module):
-    """
-    RMSE classique : sqrt( mean( (y_pred - y_true)^2 ) + eps )
+    """Compute the root mean squared error loss between predicted and target tensors.
+
+    Implemented by: Anthony Miranda
     """
     def __init__(self, reduction: str = "mean", eps: float = 1e-8):
         super().__init__()
@@ -14,19 +15,18 @@ class RMSELoss(nn.Module):
         self.eps = eps
 
     def forward(self, y_pred: Tensor, y_true: Tensor) -> Tensor:
+        """Compute the RMSE loss for a batch of predictions and targets.
+
+        Implemented by: Anthony Miranda
+        """
         mse = F.mse_loss(y_pred, y_true, reduction=self.reduction)
         return torch.sqrt(mse + self.eps)
 
 
 class IntervalRMSELoss(nn.Module):
-    """
-    RMSE adaptée aux sorties par intervalles (y_low, y_sup) de MacSumDenseMinMax.
-    
-    Modes disponibles :
-    - 'combined' : sqrt( mean( (y_low - t_low)^2 + (y_sup - t_sup)^2 ) )
-                   (Racine directe de la loss que tu utilises dans architecture.py)
-    - 'separate' : RMSE(y_low, t_low) + RMSE(y_sup, t_sup)
-    - 'midpoint' : RMSE sur le centre de l'intervalle ((y_low + y_sup) / 2)
+    """Compute RMSE-based loss over predicted lower and upper interval bounds using combined, separate, or midpoint mode.
+
+    Implemented by: Anthony Miranda
     """
     def __init__(self, mode: str = "combined", eps: float = 1e-8):
         super().__init__()
@@ -41,6 +41,10 @@ class IntervalRMSELoss(nn.Module):
         y_sup: Tensor, 
         target: Tensor | tuple[Tensor, Tensor]
     ) -> Tensor:
+        """Compute the interval RMSE loss according to the configured aggregation mode.
+
+        Implemented by: Anthony Miranda
+        """
 
         if isinstance(target, (tuple, list)):
             t_low, t_sup = target
