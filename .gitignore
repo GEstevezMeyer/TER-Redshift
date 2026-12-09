@@ -23,3 +23,5 @@ umap_res/
 z_res/
 .pytest_cache 
 mc_res/
+mc_res/
+.pytest_cache 

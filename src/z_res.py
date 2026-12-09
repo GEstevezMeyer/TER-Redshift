@@ -6,8 +6,10 @@ Launch it with::
 
 The loading, inference and plotting helpers are reused from
 :mod:`src.utils.plots`, so the predictions come from the same ``EspaceLatent``
-pipeline as during training evaluation. For each run the script writes
-``z_res/<run>/train_histogram.png`` and ``z_res/<run>/validation_histogram.png``.
+pipeline as during training evaluation. The train/validation split is
+reproduced from ``validation_size`` and the independent test set is loaded
+separately. For each run the script writes ``z_res/<run>/<dataset>_histogram.png``
+for the ``train``, ``validation`` and ``test`` datasets.
 """
 
 from __future__ import annotations
@@ -23,20 +25,20 @@ matplotlib.use("Agg")
 
 import torch
 
+from src.training.pipeline import VALIDATION_SIZE_DEFAULT
 from src.utils.plots import (
     BATCH_SIZE,
     MAX_SAMPLES,
     N_BINS,
     RES_DIR,
     SEED,
-    TRAIN_DATA_PATH,
     TRAIN_DATASET,
-    VALIDATION_DATA_PATH,
     VALIDATION_DATASET,
+    INDEPENDENT_TEST_DATASET,
     build_run_values,
+    load_all_splits,
     load_model,
     load_results,
-    load_split,
     plot_histogram,
 )
 
@@ -52,6 +54,12 @@ def main():
         type=int,
         default=MAX_SAMPLES,
         help="maximum samples per split (0 = all samples, default: %(default)s)",
+    )
+    parser.add_argument(
+        "--validation-size",
+        type=float,
+        default=VALIDATION_SIZE_DEFAULT,
+        help="fraction of the training dataset used as validation set (default: %(default)s)",
     )
     parser.add_argument(
         "--seed",
@@ -75,6 +83,8 @@ def main():
 
     if args.max_samples < 0:
         parser.error("--max-samples must be >= 0 (0 = use every sample)")
+    if not 0 < args.validation_size < 1:
+        parser.error("--validation-size must be between 0 and 1")
     if args.batch_size <= 0:
         parser.error("--batch-size must be positive")
     if args.bins <= 0:
@@ -85,17 +95,22 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    print("Loading train split...")
-    train_split = load_split(
-        TRAIN_DATA_PATH, TRAIN_DATASET, max_samples=args.max_samples, seed=args.seed
+    print(
+        f"Loading train/validation/test splits "
+        f"(validation_size={args.validation_size})..."
     )
-    print("Loading validation split...")
-    validation_split = load_split(
-        VALIDATION_DATA_PATH, VALIDATION_DATASET, max_samples=args.max_samples, seed=args.seed
+    splits = load_all_splits(
+        validation_size=args.validation_size,
+        max_samples=args.max_samples,
+        seed=args.seed,
     )
+    train_split = splits[TRAIN_DATASET]
+    validation_split = splits[VALIDATION_DATASET]
+    test_split = splits[INDEPENDENT_TEST_DATASET]
     print(
         f"Histogram samples: train={len(train_split.target)}, "
-        f"validation={len(validation_split.target)}"
+        f"validation={len(validation_split.target)}, "
+        f"test(independent)={len(test_split.target)}"
     )
 
     runs = load_results(RES_DIR)
@@ -120,6 +135,9 @@ def main():
             validation_values = build_run_values(
                 validation_split, model, device, batch_size=args.batch_size
             )
+            test_values = build_run_values(
+                test_split, model, device, batch_size=args.batch_size
+            )
         except Exception as exc:
             warnings.warn(f"Skipping {run_name}: could not compute predictions ({exc})")
             continue
@@ -133,6 +151,7 @@ def main():
         for dataset_name, values in (
             (TRAIN_DATASET, train_values),
             (VALIDATION_DATASET, validation_values),
+            (INDEPENDENT_TEST_DATASET, test_values),
         ):
             out_path = run_dir / f"{dataset_name}_histogram.png"
             print(f"[{run_name}] writing {out_path}")
