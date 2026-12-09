@@ -70,15 +70,20 @@ _LRSchedulerBase = getattr(lr_scheduler, "LRScheduler", lr_scheduler._LRSchedule
 
 
 class StepDecayScheduler(_LRSchedulerBase):
-    """Step decay (lr * gamma every `step_size` epochs) clamped to a `min_lr` floor."""
+    """Step decay (lr * gamma every `step_size` epochs) clamped to a `min_lr` floor.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
 
     def __init__(self, optimizer, step_size: int = 30, gamma: float = 0.1, min_lr: float = 1e-5, last_epoch: int = -1):
+        """Implemented by: Gabriel Estévez Meyer"""
         self.step_size = max(1, int(step_size))
         self.gamma = float(gamma)
         self.min_lr = float(min_lr)
         super().__init__(optimizer, last_epoch)
 
     def get_lr(self):
+        """Implemented by: Gabriel Estévez Meyer"""
         decay = self.gamma ** (self.last_epoch // self.step_size)
         return [max(base * decay, min(self.min_lr, base)) for base in self.base_lrs]
 
@@ -93,6 +98,7 @@ SCHEDULER_REGISTRY = {
 
 
 def get_model(model_config: dict[str, any]) -> torch.nn.Module:
+    """Implemented by: Gabriel Estévez Meyer"""
     model_config = model_config.copy()
     name = model_config.pop("model_name", None)
 
@@ -107,12 +113,14 @@ def get_model(model_config: dict[str, any]) -> torch.nn.Module:
 
 
 def get_optimizer(params, optimizer_config: dict[str, any]) -> Callable:
+    """Implemented by: Gabriel Estévez Meyer"""
     optimizer_config = optimizer_config.copy()
     name = optimizer_config.pop("name")
     return OPTIMIZER_REGISTRY.get(name, DEFAULT_OPTIMIZER)(params, **optimizer_config)
 
 
 def get_scheduler(optimizer, scheduler_config: dict[str, any] | None, epochs: int) -> tuple[str, Callable | None]:
+    """Implemented by: Gabriel Estévez Meyer"""
     if not scheduler_config:
         return "none", None
 
@@ -132,6 +140,7 @@ def get_scheduler(optimizer, scheduler_config: dict[str, any] | None, epochs: in
     return name, scheduler_class(optimizer, **scheduler_config)
 
 def get_metric(metric_config: dict[str, any]) -> tuple[str, Callable]:
+    """Implemented by: Gabriel Estévez Meyer"""
     metric_config = metric_config.copy()
     name = metric_config.pop("name")
     metric_class = METRICS_REGISTRY.get(name)
@@ -141,6 +150,7 @@ def get_metric(metric_config: dict[str, any]) -> tuple[str, Callable]:
     
     return name, metric_class
 def get_loss(loss_config: dict[str, any]) -> tuple[str, Callable]:
+    """Implemented by: NOM"""
     loss_config = loss_config.copy()
     name = loss_config.pop("name")
     loss_class = LOSS_REGISTRY.get(name)
@@ -151,6 +161,7 @@ def get_loss(loss_config: dict[str, any]) -> tuple[str, Callable]:
     return name, loss_class
 
 def save_results(results: dict, model: torch.nn.Module, run_name: str = "results"):
+    """Implemented by: Gabriel Estévez Meyer"""
     res_dir = Path("res")
     res_dir.mkdir(parents=True, exist_ok=True)
     with open(res_dir / f"{run_name}.json", "w", encoding="utf-8") as f:
@@ -159,7 +170,10 @@ def save_results(results: dict, model: torch.nn.Module, run_name: str = "results
 
 
 def _unwrap_dataset(dataset):
-    """Return the underlying dataset when a Subset is provided."""
+    """Return the underlying dataset when a Subset is provided.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     while isinstance(dataset, Subset):
         dataset = dataset.dataset
     return dataset
@@ -174,7 +188,10 @@ def evaluate_dataset(
     general_metrics_metric: Callable,
     device: str,
 ) -> dict[str, float]:
-    """Compute the same set of metrics on one dataset."""
+    """Compute the same set of metrics on one dataset.
+
+    Implemented by: Gabriel Estévez Meyer, modified by: Donia Alfonsi (denormalisation before the metrics)
+    """
     model.eval()
     all_preds = []
     all_reels = []
@@ -230,6 +247,7 @@ def training(
     epochs: int,
     run_name: str = "results",
 ) -> torch.nn.Module:
+    """Implemented by: Gabriel Estévez Meyer"""
     configs = import_config(config_path)
     configs_model = configs["model"]
     configs_training = configs["training"]

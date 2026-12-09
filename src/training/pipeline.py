@@ -25,7 +25,10 @@ def _load_valid_xy(chemin):
 
 
 def calcul_stats(chemin_train, chemin_eval):
-    """Compute min-max statistics shared by the train, validation and test sets."""
+    """Compute min-max statistics shared by the train, validation and test sets.
+    
+    Implemented by: Donia Alfonsi
+    """
     train_x, train_y = _load_valid_xy(chemin_train)
     eval_x, _ = _load_valid_xy(chemin_eval)
 
@@ -53,7 +56,15 @@ def calcul_stats(chemin_train, chemin_eval):
 
 
 class EspaceLatent(Dataset):
+    """Latent-space dataset with min-max normalisation to [-1, 1].
+
+    Implemented by: Gabriel Estévez Meyer, modified by: Donia Alfonsi (shared statistics with **stats)
+    """
     def __init__(self, path, **stats):
+        """Load the data and store the normalisation statistics.
+
+        Implemented by: Gabriel Estévez Meyer, modified by: Donia Alfonsi (statistics passed with **stats, stored as tensors)
+        """
         super().__init__()
 
         data: dict = np.load(path, allow_pickle=True).item()
@@ -103,9 +114,14 @@ class EspaceLatent(Dataset):
         self.targets = self.y
 
     def __len__(self):
+        """Implemented by: Gabriel Estévez Meyer"""
         return len(self.y)
 
     def __getitem__(self, idx):
+        """Return one normalised galaxy (x, y).
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         x = torch.tensor(self.x[idx].copy(), dtype=torch.float32)
         y = torch.tensor(self.y[idx].copy(), dtype=torch.float32)
 
@@ -115,6 +131,10 @@ class EspaceLatent(Dataset):
         return x, y
 
     def get_stats(self):
+        """Return the normalisation statistics.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         stats = {}
 
         stats["x_min"] = self.x_min
@@ -129,20 +149,27 @@ class EspaceLatent(Dataset):
 
     @property
     def min(self):
+        """Implemented by: Gabriel Estévez Meyer"""
         return self.x_min.tolist(), self.y_min.tolist()
 
     @property
     def max(self):
+        """Implemented by: Gabriel Estévez Meyer"""
         return self.x_max.tolist(), self.y_max.tolist()
 
     @property
     def range(self):
+        """Implemented by: Gabriel Estévez Meyer"""
         return self.x_range.tolist(), self.y_range.tolist()
 
 
 def main_pipeline(
     batch_size: int, validation_size: float = VALIDATION_SIZE_DEFAULT
 ) -> tuple[DataLoader, dict[str, DataLoader]]:
+    """Build the train loader and the train / validation / test evaluation loaders.
+
+    Implemented by: Gabriel Estévez Meyer, modified by: Donia Alfonsi (same statistics for all sets with calcul_stats)
+    """
 
     if not 0 < validation_size < 1:
         raise ValueError("validation_size must be strictly between 0 and 1")

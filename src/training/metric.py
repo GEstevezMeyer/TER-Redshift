@@ -5,12 +5,21 @@ from abc import ABC, abstractmethod
 
 
 class WinklerScore(nn.Module):
+    """Winkler score of the predicted intervals.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self, alpha:float):
+        """Implemented by: Donia Alfonsi"""
         super().__init__()
 
         self.alpha = alpha
 
     def forward(self, pred:list[list[float]], reel:list[float])-> float:
+        """Return the mean Winkler score.
+
+        Implemented by: Donia Alfonsi
+        """
         pred, reel = torch.as_tensor(pred, dtype=torch.float), torch.as_tensor(reel, dtype=torch.float)
         
         reel = reel.reshape(-1)
@@ -30,12 +39,21 @@ class WinklerScore(nn.Module):
 
 
 class GeneralMetricsEvaluation(nn.Module):
+    """MAE, RMSE, oob_mae, oob_rmse and inclusion rate.
+
+    Implemented by: Donia Alfonsi, modified by : Gabriel Estévez Meyer
+    """
     def __init__(self) -> None:
+        """Implemented by: Donia Alfonsi, modified by : Gabriel Estévez Meyer"""
         super().__init__()
 
     def forward(
         self, pred: torch.Tensor | list, target: torch.Tensor | list
     ) -> tuple[float, float, float, float, float]:
+        """Return mae, rmse, oob_mae, oob_rmse and in_range_rate.
+
+        Implemented by: Donia Alfonsi, modified by : Gabriel Estévez Meyer
+        """
         pred = torch.as_tensor(pred, dtype=torch.float32)
         target = torch.as_tensor(target, dtype=torch.float32)
 
@@ -69,10 +87,19 @@ class GeneralMetricsEvaluation(nn.Module):
         return mae, rmse, oob_mae, oob_rmse, in_range_rate
 
 class IntervalWidth(nn.Module):
+    """Mean width of the predicted intervals.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self):
+        """Implemented by: Donia Alfonsi"""
         super().__init__()
 
     def forward(self, pred: list[list[float]], reel: list[float] = None) -> float:
+        """Return the mean interval width.
+
+        Implemented by: Donia Alfonsi
+        """
         pred = torch.as_tensor(pred, dtype=torch.float32)
 
         if pred.dim() > 2:
@@ -88,10 +115,19 @@ class IntervalWidth(nn.Module):
 
 
 class SigmaMAD(nn.Module):
+    """Sigma MAD of the normalised residuals.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self):
+        """Implemented by: Donia Alfonsi"""
         super().__init__()
 
     def forward(self, pred: list[list[float]], reel: list[float]) -> float:
+        """Return sigma MAD computed on the centre of the intervals.
+
+        Implemented by: Donia Alfonsi
+        """
         pred, reel = torch.as_tensor(pred, dtype=torch.float), torch.as_tensor(reel, dtype=torch.float)
         
         reel = reel.reshape(-1)
@@ -113,10 +149,19 @@ class SigmaMAD(nn.Module):
 
 
 class Biais(nn.Module):
+    """Bias of the normalised residuals.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self):
+        """Implemented by: Donia Alfonsi"""
         super().__init__()
 
     def forward(self, pred: list[list[float]], reel: list[float]) -> float:
+        """Return the bias computed on the centre of the intervals.
+
+        Implemented by: Donia Alfonsi
+        """
         pred, reel = torch.as_tensor(pred, dtype=torch.float), torch.as_tensor(reel, dtype=torch.float)
 
         reel = reel.reshape(-1)
