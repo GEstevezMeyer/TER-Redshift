@@ -537,7 +537,10 @@ def plot_histogram(
 
 
 def photoz_stats(z_true, z_pred, threshold: float = OUTLIER_THRESHOLD) -> dict:
-    """sigma_MAD, bias and outlier fraction of dz = (z_pred - z_true) / (1 + z_true)."""
+    """Compute sigma_MAD, median bias, and outlier fraction from normalized redshift residuals.
+
+    Implemented by: Anthony Miranda
+    """
     z_true = np.asarray(z_true, dtype=np.float64)
     z_pred = np.asarray(z_pred, dtype=np.float64)
     ok = np.isfinite(z_true) & np.isfinite(z_pred)
@@ -553,7 +556,10 @@ def photoz_stats(z_true, z_pred, threshold: float = OUTLIER_THRESHOLD) -> dict:
     }
 
 def interval_stats(values: dict[str, np.ndarray], alpha: float = 0.1) -> dict:
-    """Mean Winkler score, mean width and inclusion rate, in physical units (redshift)."""
+    """Compute mean Winkler score, mean interval width, and inclusion rate in physical redshift units.
+
+    Implemented by: Anthony Miranda
+    """
     y = np.asarray(values["y_true"], dtype=np.float64)
     low = np.asarray(values["y_low"], dtype=np.float64)
     sup = np.asarray(values["y_sup"], dtype=np.float64)
