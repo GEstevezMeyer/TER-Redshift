@@ -2,6 +2,14 @@ import os
 import numpy as np
 from src.training.pipeline import calcul_stats, EspaceLatent, LATENT_KEY, TARGET_KEY
 
+"""Test normalisation and denormalisation.
+
+Create 2 small files with known values, check the min and max given by
+calcul_stats, check that train and eval use the same stats, check some
+normalised values, then check that denormalisation gives back y.
+
+Implemented by: Donia Alfonsi
+"""
 n = 1000
 x_train = np.zeros((n, 2))
 x_train[:, 0] = np.linspace(0, 10, n)
