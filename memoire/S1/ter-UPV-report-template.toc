@@ -1,0 +1,39 @@
+\babel@toc {french}{}\relax 
+\contentsline {chapter}{\numberline {Chapitre 1}Introduction}{1}{chapter.1}%
+\contentsline {chapter}{\numberline {Chapitre 2}Revue de la littérature}{2}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Deep Learning pour estimer le redshift}{2}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Les réseaux intervallistes}{2}{section.2.2}%
+\contentsline {chapter}{\numberline {Chapitre 3}Matériel et Méthodes}{3}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Données}{3}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Origine des données}{3}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Découpage train / validation / test}{3}{subsection.3.1.2}%
+\contentsline {section}{\numberline {3.2}Fondements mathématiques du réseau de Choquet}{4}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Intégrale de Choquet}{4}{subsection.3.2.1}%
+\contentsline {subsubsection}{Notations préliminaires}{4}{section*.6}%
+\contentsline {subsubsection}{Mesure floue $\mu $}{5}{section*.7}%
+\contentsline {subsubsection}{Intégrale discrète de Choquet}{5}{section*.8}%
+\contentsline {subsection}{\numberline {3.2.2}Fonction d'agrégation MACSUM}{5}{subsection.3.2.2}%
+\contentsline {subsubsection}{Opérateur MACSUM}{6}{section*.9}%
+\contentsline {subsubsection}{Agrégation MACSUM}{6}{section*.10}%
+\contentsline {subsubsection}{Agrégation disjonctive et conjonctive de MACSUM}{7}{section*.11}%
+\contentsline {subsection}{\numberline {3.2.3}Architecture du neurone MACSUM}{7}{subsection.3.2.3}%
+\contentsline {section}{\numberline {3.3}Fonctions de perte}{8}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Pourquoi pas une simple RMSE}{9}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}RMSEb sur les bornes et ses limites}{9}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}La perte hybride RMSE / RMSEb}{10}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Méthodologie}{10}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Pipeline}{11}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Entraînement}{11}{subsection.3.4.2}%
+\contentsline {section}{\numberline {3.5}Métriques d'évaluation}{12}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Erreur de prédiction du redshift}{12}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Qualité des intervalles}{13}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Perte vs métrique}{14}{subsection.3.5.3}%
+\contentsline {chapter}{\numberline {Chapitre 4}Analyse Exploratoire des Données}{15}{chapter.4}%
+\contentsline {chapter}{\numberline {Chapitre 5}Analyse et Résultats}{16}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Tableau de comparaison}{16}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Courbes d'apprentissage}{17}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Carte de chaleur}{18}{section.5.3}%
+\contentsline {chapter}{\numberline {Chapitre 6}Discussion}{20}{chapter.6}%
+\contentsline {chapter}{\numberline {Chapitre 7}Conclusion et perspectives}{21}{chapter.7}%
+\contentsline {chapter}{Bibliographie}{21}{chapter.7}%
+\contentsline {chapter}{Annexes}{23}{chapter*.13}%

@@ -1,0 +1,868 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+
+\usepackage{amsmath,amssymb,amsfonts,bm}
+
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+% Espacement
+\usepackage{setspace}
+\onehalfspacing
+
+% Styles TikZ (déplacés dans le préambule)
+\tikzset{
+    block/.style={rectangle, draw=black, thick, minimum width=2.2cm, minimum height=0.85cm, align=center, fill=white, font=\sffamily\small},
+    extblock/.style={rectangle, draw=blue!75!black, thick, minimum width=2.7cm, minimum height=1.5cm, align=center, fill=blue!5, font=\sffamily\small},
+    denseblock/.style={rectangle, draw=black, thick, minimum width=2.1cm, minimum height=0.75cm, align=center, fill=gray!8, font=\sffamily\small},
+    circ/.style={circle, draw=black, thick, minimum size=0.72cm, inner sep=0pt, align=center, fill=white, font=\small},
+    arr/.style={-{Stealth[length=2mm, width=1.5mm]}, thick, draw=black},
+    sharearr/.style={<->, >={Stealth[length=1.8mm, width=1.4mm]}, thick, draw=red!75!black}
+}
+
+\begin{document}
+
+% ====================================================================
+% PAGE DE TITRE
+% ====================================================================
+\begin{center}
+    {\LARGE\bfseries Estimer le redshift à l'aide des réseaux intervallistes\par}
+    \vspace{1cm}
+    {\large TER - Groupe 5\par}
+    \vspace{0.5cm}
+    Donia ALFONSI, Gabriel ESTÉVEZ MEYER, Anthony MIRANDA\par
+    \vspace{0.5cm}
+    Encadrant(s) :\par
+    \vspace{0.5cm}
+    Master 1 MIASHS - 2026-2027
+\end{center}
+
+\bigskip
+\hrule
+\bigskip
+
+\section*{Résumé}
+
+(Antho) à faire à la fin
+
+\section*{Abstract}
+
+(Antho, Gab, Donia) résumé en anglais
+
+\bigskip
+\hrule
+\bigskip
+
+\section*{Table des matières}
+
+\begin{enumerate}
+    \item Introduction
+    \item Contexte
+    \item Fondements mathématiques du réseau de Choquet
+    \item Fonctions de perte
+    \item Métriques d'évaluation
+    \item Données
+    \item Méthodologie
+    \item Résultats
+    \item Discussion et limites
+    \item Conclusion et perspectives
+\end{enumerate}
+
+\bigskip
+\hrule
+\bigskip
+
+% ====================================================================
+\section{Introduction}
+
+Le redshift est un phénomène astronomique : la lumière émise par un objet lointain subit un décalage vers les grandes longueurs d'onde, c'est-à-dire vers le rouge dans le spectre visible. Il se mesure en comparant la longueur d'onde observée ($\lambda_{\text{obs}}$) à la longueur d'onde émise au repos ($\lambda_0$):
+
+\[
+z = \frac{\lambda_{\text{obs}} - \lambda_0}{\lambda_0}
+\]
+
+Ce phénomène est lié à l'expansion de l'Univers. En 1927, Georges Lemaître propose un modèle d'Univers en expansion. Il établit une relation entre la vitesse de récession des galaxies et leur distance. En 1929, Edwin Hubble confirme cette relation par des observations. Il montre que plus une galaxie est lointaine, plus elle s'éloigne rapidement, et plus son décalage vers le rouge est grand. Le redshift devient ainsi un indicateur de distance, et donc de temps car observer un objet lointain revient à le voir tel qu'il était dans le passé.
+
+Estimer le redshift et connaître les distances est un enjeux important pour les astrophysiciens. Cela leur permet de modélisé  l'entireté de l'univers afin de mieux comprendre la structure, l'histoire et les lois physiques.
+
+La méthode classique pour mesurer ce z est la spectroscopie. Cette méthode consiste à décomposer la lumière de la galaxie en un spectre détaillé, et on regarde où se trouvent les raies. Plus elles sont vers le rouges plus les galaxies étudiers sont loins. Cette méthode est très précise, mais aussi très coûteuse et demande beaucoup de temps, ce qui rend compliquer son utilisation pour les centaines de millions de galaxies.
+
+
+C'est pour cette raison qu'on souhaite utiliser le redshift photométrique, ou photo-z. Au lieu d'avoir d'un spectre complet, on prend simplement des images du ciel à travers quelques filtres de couleur, ce qui permet d'observer un très grand nombre de galaxies en même temps. Cependant, le redshift obtenu est moins précis que celui obtenu avec un spectre car les images contiennent moins d'informations. L'objectif est donc de trouver des méthodes qui estiment z le mieux possible à partir des images.
+
+\section{Revue de la littérature} 
+\subsection{Deep Learning pour estimer le redshift} 
+Pour combler le manque d'information des filtres photométriques, les astrophysiciens utilisent l'apprentissage profond (\textit{deep learning}). Contrairement aux méthodes traditionnelles qui reposent sur l'ajustement de modèles physiques de galaxies (méthode \textit{template fitting}), les réseaux de neurones apprennent directement la relation complexe et non linéaire entre la lumière observée et le redshift à partir de grands jeux de données.
+Les \textbf{Les réseaux de neurones convolutifs (CNN)} exploitent les images brutes des galaxies dans les différentes bandes de couleur. Cela permet au modèle d'extraire non seulement les informations de couleur, mais aussi des caractéristiques morphologiques (forme, taille, orientation, présence de bras spiraux ou d'un bulbe).
+
+Cependant, un réseau de neurones classique produit une estimation ponctuelle (une seule valeur de $z$)\cite{Treyer2026}. En astrophysique, à cause du bruit instrumental ou des dégénérescences deux galaxies à des distances différentes pouvant avoir des couleurs similaires, il est crucial de quantifier l'incertitude associée à cette prédiction.
+
+\subsection{Les réseaux intervallistes} 
+
+Pour répondre au besoin de quantification d'incertitude, on utilise des méthodes basées sur le calcul par intervalles, telles que les réseaux intervallistes (\textit{Interval Neural Networks}).Plutôt que de prédire une valeur unique $\hat{z}$, le réseau est conçu pour fournir en sortie un intervalle $[z_{\min}, z_{\max}]$ garanti pour contenir la vraie valeur du redshift. Cette méthode offre ainsi aux astrophisicines des bornes fiables pour chaque galaxie qu'il interprent comme est intervalle de confiance, permettant d'écarter les objets trop incertains ou d'intégrer directement ces marges d'erreur dans les modèles d'évolution de l'Univers.
+
+C'est dans ce contexte que s'inscrit notre projet TER, qui cherche à répondre à la problématique suivante : \textbf{comment estimer le redshift  tout en garantissant la fiabilité des intervalles d'incertitude à l'aide des réseaux de neurones intervallistes ?}
+
+% ====================================================================
+\section{Contexte}
+
+\subsection{Le redshift : photométrie contre spectroscopie}
+\label{sec:redshift}
+
+(Donia)
+c'est quoi le redshift, pourquoi on le mesure, spectro = cher et long, d'où les photo-z
+
+\subsection{Le deep learning pour estimer le redshift}
+
+(Donia)
+CNN sur les images, article de Treyer et al. 2025, limite : une seule valeur prédite
+
+\subsection{Les réseaux intervallistes}
+
+(Donia)
+prédire une borne basse et une borne haute au lieu d'une valeur $\rightarrow$ on a l'incertitude
+
+\section{Fondements mathématiques du réseau de Choquet}
+
+\subsection{Intégrale de Choquet}
+
+L’intégrale de Choquet est un type d’intégrale de Lebesgue qui prend en paramètre un ensemble, sur lequel on définit une fonction $\mu$ qui transforme cet ensemble en une valeur réelle. Elle est utilisée en analyse multicritère, car elle s'intéresse aux interactions entre les différentes variables, contrairement à une mesure classique qui considère généralement les variables de manière indépendante.
+
+Prenons l’exemple d’une entreprise dans laquelle trois personnes travaillent : Alexis, Ian et Vicente. La combinaison des trois personnes permet d'obtenir une qualité de travail de 1. Néanmoins, cette qualité n'est pas distribuée de manière uniforme entre les trois personnes. Par exemple, lorsque Ian travaille seul, il apporte une qualité de travail de 0,2. De même, lorsque Vicente travaille seul, il apporte une qualité de travail de 0,2. Cependant, lorsque Ian et Vicente travaillent ensemble, leur contribution atteint 0,5.
+
+C'est précisément pour cette raison que l'on parle de \textbf{mesure floue} : elle permet de prendre en compte non seulement la contribution individuelle de chaque variable, mais aussi les interactions entre les différentes combinaisons de variables.
+
+\subsubsection{Notations préliminaires}
+
+\begin{itemize}
+
+    \item $\Omega = \{1,\ldots,n\} \subset \mathbb{N}$.
+
+    \item Une fonction paramétrique peut être notée
+    $f_\varphi(\cdot)$ ou $f(\cdot,\varphi)$, avec $\varphi$ qui représente un vecteur de paramètres appelé le noyau (\textit{kernel}) de $f$.
+
+    \item Un vecteur de $\Omega$ est une fonction $\boldsymbol{x} : \Omega \to \mathbb{R}$ définie par un sous-ensemble discret de $\mathbb{R}^n$ noté $\boldsymbol{x} = (x_1, \cdots, x_n)$.
+
+    \item Avec $x \in \mathbb{R}^n$, on définit deux vecteurs
+    $x^+ \in \mathbb{R}_+^n$ et $x^- \in \mathbb{R}_-^n$, tels que, pour tout $i \in \Omega$ :
+    \begin{align}
+        x_i^+ &= \max(0,x_i) \label{eq:x_pos_i} \\
+        x_i^- &= \min(0,x_i). \label{eq:x_neg_i}
+    \end{align}
+    Ainsi, on peut écrire :
+    \begin{equation}
+        x^+ = \max(0,x), \qquad
+        x^- = \min(0,x),
+        \label{eq:x_pos_neg_vec}
+    \end{equation}
+    avec le vecteur nul $0 = (0,\ldots,0) \in \mathbb{R}^n$.
+
+    \item $\lceil \cdot \rceil$ représente la permutation qui trie les composantes du vecteur $x \in \mathbb{R}^n$ dans l'ordre croissant $
+        x_{\lceil 1\rceil} \leq x_{\lceil 2\rceil}
+        \leq \cdots \leq x_{\lceil n\rceil}.$
+
+    \item $\lfloor \cdot \rfloor$ représente la permutation qui trie les composantes du vecteur $x \in \mathbb{R}^n$ dans l'ordre décroissant  $ x_{\lfloor 1\rfloor} \geq x_{\lfloor 2\rfloor}\geq \cdots \geq x_{\lfloor n\rfloor}. $
+
+    \item $[y] = [y,y]$ représente un intervalle réel réduit à une seule valeur $y$, avec $y \in \mathbb{R}$.
+
+    \item $[y] = [\underline{y},\overline{y}]$ représente un intervalle réel, où $\underline{y},\overline{y} \in \mathbb{R}$. On parle d'un intervalle propre si $\underline{y} \leq \overline{y}$ et d'un intervalle impropre si $\underline{y} \geq \overline{y}$.
+
+    \item $X = \{x^k\}_{k=1}^{m}$, avec $x^k \in \mathbb{R}^n$, représente un ensemble de vecteurs de $\mathbb{R}^n$. De même, $Y = \{y^k\}_{k=1}^{m}$, avec $y^k \in \mathbb{R}$, représente un ensemble de valeurs réelles. Un dataset est donc défini par  $X \times Y = \{(x^k,y^k)\}_{k=1}^{m}.$
+
+\end{itemize}
+
+\subsubsection{Mesure floue $\mu$}
+
+Soit $A$ un ensemble. On pose une fonction $\mu$ définie de $2^\Omega$ vers $\mathbb{R}$, qui prend tout sous-ensemble de $\Omega$ et lui associe une valeur réelle. Elle est définie sur $2^\Omega$ car elle prend en compte toutes les combinaisons possibles de sous-ensembles de $\Omega$. Contrairement à une mesure classique (comme une mesure de probabilité), une mesure floue n'est pas nécessairement additive : la valeur associée à l'union de deux ensembles disjoints n'est pas forcément égale à la somme de leurs valeurs individuelles ($\mu(A \cup B) \neq \mu(A) + \mu(B)$). C'est cette propriété qui permet de modéliser les interactions entre les critères.
+
+Pour $A$ et $B$ inclus dans $\Omega$, la fonction $\mu$ est dite concave si, pour tout $A,B \subseteq \Omega$ :
+\begin{equation}
+    \mu(A \cup B) + \mu(A \cap B)
+    \leq \mu(A) + \mu(B).
+    \label{eq:mu_concave}
+\end{equation}
+
+Pour $A$ et $B$ inclus dans $\Omega$, la fonction $\mu$ est dite convexe si :
+\begin{equation}
+    \mu(A \cup B) + \mu(A \cap B)
+    \geq \mu(A) + \mu(B).
+    \label{eq:mu_convexe}
+\end{equation}
+
+Si la fonction $\mu$ est convexe, alors sa fonction complémentaire est concave, et vice versa.
+
+Enfin, on retrouve le cas d'une mesure classique lorsque la fonction $\mu$ est additive, c'est-à-dire si, pour tout $A,B \subseteq \Omega$ :
+\begin{equation}
+    \mu(A \cup B) + \mu(A \cap B)
+    = \mu(A) + \mu(B).
+    \label{eq:mu_additive}
+\end{equation}
+
+\subsubsection{Intégrale discrète de Choquet}
+
+L'intégrale de Choquet utilise une mesure floue $\mu$ qui permet de prendre en compte les interactions entre les différentes variables. La fonction asymétrique de l'intégrale discrète de Choquet est définie par :
+
+\begin{equation}
+C_\mu(x) =
+\sum_{k=1}^{n}
+x_{\lceil k\rceil}
+\left(
+\mu(A_{\lceil k\rceil})
+-
+\mu(A_{\lceil k+1\rceil})
+\right).
+\label{eq:choquet_1}
+\end{equation}
+
+On peut également écrire cette expression sous la forme :
+
+\begin{equation}
+C_\mu(x) =
+\sum_{k=1}^{n}
+\left(
+x_{\lceil k\rceil}
+-
+x_{\lceil k-1\rceil}
+\right)
+\mu(A_{\lceil k\rceil}).
+\label{eq:choquet_2}
+\end{equation}
+
+Avec $x_{\lceil 0\rceil} = 0$ et $A_{\lceil i\rceil}$, avec $i \in \Omega$, qui représente la $i$-ième coalition de $\Omega$, définie par $A_{\lceil i\rceil}
+=
+\{\lceil i\rceil,\ldots,\lceil n\rceil\}$ avec $A_{\lceil n+1\rceil} = \emptyset$.
+
+
+\subsection{Fonction d'agrégation MACSUM}
+
+Dans la partie précédente, nous avons vu que l'intégrale de Choquet repose sur une capacité $\mu$, qui associe une valeur réelle à chaque sous-ensemble de l'ensemble des critères considérés.
+
+Reprenons notre exemple avec Ian, Vicente et Alexis, dont les scores de travail totalisent 1. Pour calculer l'intégrale de Choquet, il ne suffit pas de connaître leurs scores individuels : il faut également connaître la capacité associée aux différents sous-ensembles de participants. Par exemple, il est nécessaire de connaître la valeur de $\mu(\{\text{Ian},\text{Alexis}\})$. Si cette capacité n'est pas connue, nous ne pouvons pas calculer directement l'intégrale de Choquet.
+
+C'est pourquoi, dans MACSUM, on introduit des paramètres apprenables permettant d'estimer cette capacité. Ces paramètres sont ajustés au cours de l'apprentissage afin de déterminer l'importance des différents critères et leurs interactions, et ainsi obtenir une fonction d'agrégation adaptée aux données.
+
+\subsubsection{Opérateur MACSUM}
+
+L'intégrale discrète de Choquet repose sur deux éléments : un ensemble $\Omega$ et une fonction $\mu$ qui associe une valeur réelle à chaque sous-ensemble de $\Omega$.
+
+Dans notre cas, l'ensemble $\Omega$ représente les indices des variables du jeu de données $X$, tandis que la fonction $\mu$ est paramétrée à l'aide de l'opérateur MACSUM.
+
+En effet, comme nous ne connaissons pas les valeurs de la capacité $\mu$, nous devons les estimer à partir de paramètres apprenables. L'opérateur MACSUM permet justement de construire cette capacité à partir de deux vecteurs de paramètres, notés $\phi^+$ et $\phi^-$. On définit les deux expressions suivantes :
+
+\begin{equation}
+\nu_\phi(A)
+=
+\max_{i\in A}\phi_i^+
++
+\min_{i\in\Omega}\phi_i^-
+-
+\min_{i\in\Omega}\phi_i^+
+\label{eq:nu_phi}
+\end{equation}
+
+\begin{equation}
+\nu_\phi^c(A)
+=
+\min_{i\in A}\phi_i^-
++
+\max_{i\in\Omega}\phi_i^+
+-
+\max_{i\in\Omega}\phi_i^-.
+\label{eq:nu_phi_c}
+\end{equation}
+
+où $A$ représente un sous-ensemble de critères de $\Omega$, et $\phi^+$ et $\phi^-$ sont des paramètres appris pendant l'entraînement du modèle.
+
+
+\subsubsection{Agrégation MACSUM}
+
+On définit la fonction d'agrégation $\text{macsum}$ pour la borne supérieure ($+$) et la borne inférieure ($-$) selon les formules suivantes :
+
+\begin{align}
+    \overline{y}_{\text{sup}} &= \mathbb{C}_{\nu_{\bm{\phi}}}(\bm{x}) = \sum_{k=1}^{N} \left(x_{(k)} - x_{(k-1)}\right) \cdot \left( \max_{i=k}^{N} \phi_{(i)}^{+} + \min_{i=k}^{N} \phi_{i}^{-} - \min_{i=1}^{k-1} \phi_{(i)}^{-} \right), \label{eq:macsum_sup} \\
+    \underline{y}_{\text{inf}} &= \mathbb{C}_{\nu_{\bm{\phi}}^{c}}(\bm{x}) = \sum_{k=1}^{N} \left(x_{(k)} - x_{(k-1)}\right) \cdot \left( \min_{i=k}^{N} \phi_{(i)}^{-} + \max_{i=k}^{N} \phi_{i}^{+} - \max_{i=1}^{k-1} \phi_{(i)}^{+} \right), \label{eq:macsum_inf}
+\end{align}
+
+Cette formulation est équivalente à l'écriture donnée ci-après. Toutefois, dans le cadre de notre méthodologie, cette seconde écriture est préférable car elle améliore le temps de calcul : le tri s'effectue directement sur les paramètres, ce qui permet de ne l'exécuter qu'une seule fois par époque (\textit{epoch}).
+
+On définit alors les quatre termes suivants :
+
+\begin{align}
+\overline{\beta}_{\lfloor k\rfloor}
+&=
+\max_{i=1,\ldots,k}x^+_{\lfloor i\rfloor}
++
+\max_{i=1,\ldots,k}x^-_{\lfloor i\rfloor} \label{eq:beta_sup} \\
+\overline{\gamma}_{\lceil k\rceil}
+&=
+\min_{i=1,\ldots,k}x^+_{\lceil i\rceil}
++
+\min_{i=1,\ldots,k}x^-_{\lceil i\rceil} \label{eq:gamma_sup} \\
+\underline{\beta}_{\lfloor k\rfloor}
+&=
+\min_{i=1,\ldots,k}x^+_{\lfloor i\rfloor}
++
+\min_{i=1,\ldots,k}x^-_{\lfloor i\rfloor} \label{eq:beta_inf} \\
+\underline{\gamma}_{\lceil k\rceil}
+&=
+\max_{i=1,\ldots,k}x^+_{\lceil i\rceil}
++
+\max_{i=1,\ldots,k}x^-_{\lceil i\rceil}. \label{eq:gamma_inf}
+\end{align}
+
+Enfin, on pose les conditions initiales suivantes :
+
+\begin{equation}
+\overline{\beta}_{\lfloor 0\rfloor}
+=
+\overline{\gamma}_{\lceil 0\rceil}
+=
+\underline{\beta}_{\lfloor 0\rfloor}
+=
+\underline{\gamma}_{\lceil 0\rceil}
+=0.
+\label{eq:cond_init}
+\end{equation}
+
+On définit l'agrégation MACSUM avec le tri fait par les paramètres comme :
+
+\begin{equation}
+\boxed{
+\overline{y} = \sum_{k=1}^{N} \phi^+_{\lfloor k\rfloor} \left( \overline{\beta}_{\lfloor k\rfloor} - \overline{\beta}_{\lfloor k-1\rfloor} \right) + \sum_{k=1}^{N} \phi^-_{\lceil k\rceil} \left( \overline{\gamma}_{\lceil k\rceil} - \overline{\gamma}_{\lceil k-1\rceil} \right).
+}
+\label{eq:macsum_opt_sup}
+\end{equation}
+
+\begin{equation}
+\boxed{
+\underline{y} = \sum_{k=1}^{N} \phi^+_{\lfloor k\rfloor} \left( \underline{\beta}_{\lfloor k\rfloor} - \underline{\beta}_{\lfloor k-1\rfloor} \right) + \sum_{k=1}^{N} \phi^-_{\lceil k\rceil} \left( \underline{\gamma}_{\lceil k\rceil} - \underline{\gamma}_{\lceil k-1\rceil} \right).
+}
+\label{eq:macsum_opt_inf}
+\end{equation}
+
+\subsubsection{Agrégation disjonctive et conjonctive de MACSUM}
+
+Chaque fois que l'on calcule une borne, le résultat est un couple de valeurs réelles. Si l'on souhaite enchaîner les calculs d'agrégation de MACSUM, on se heurte au problème de devoir multiplier par deux le nombre de sorties (\textit{outputs}) à chaque étape. Pour résoudre ce problème, on propose deux variantes : l'agrégation disjonctive et l'agrégation conjonctive.
+
+$\bm{x}^* \in \mathbb{R}^n$ désigne le vecteur tel que $\forall i \in \Omega$, $x_i^* = \overline{x}_i$ si $\phi_i \geq 0$ et $x_i^* = \underline{x}_i$ si $\phi_i < 0$. De même, $\bm{x}_* \in \mathbb{R}^n$ désigne le vecteur tel que $\forall i \in \Omega$, $x_{*i} = \underline{x}_i$ si $\phi_i \geq 0$ et $x_{*i} = \overline{x}_i$ si $\phi_i < 0$.
+
+On définit l'agrégation disjonctive par :
+
+\begin{equation}
+    [\underline{y}, \overline{y}] = \left[ \check{\mathbb{C}}_{\nu_{\bm{\phi}}^c}(\bm{x}_*), \, \check{\mathbb{C}}_{\nu_{\bm{\phi}}}(\bm{x}^*) \right],
+    \label{eq:agreg_disjonctive}
+\end{equation}
+
+et l'agrégation conjonctive par :
+
+\begin{equation}
+    [\underline{y}, \overline{y}] = \left[ \min\left(\check{\mathbb{C}}_{\nu_{\bm{\phi}}^c}(\bm{x}^*), \check{\mathbb{C}}_{\nu_{\bm{\phi}}}(\bm{x}_*)\right), \, \max\left(\check{\mathbb{C}}_{\nu_{\bm{\phi}}^c}(\bm{x}^*), \check{\mathbb{C}}_{\nu_{\bm{\phi}}}(\bm{x}_*)\right) \right].
+    \label{eq:agreg_conjonctive}
+\end{equation}
+
+\subsection{Architecture du neurone MACSUM}
+
+Un neurone MACSUM repose sur une fonction d'agrégation MACSUM (simple, disjonctive ou conjonctive) paramétrée par une matrice $\Phi$ de dimension $n_{\text{in}} \times n_{\text{out}}$. À partir de ce neurone, nous construisons une architecture dédiée à la prédiction. Celle-ci débute par une première agrégation MACSUM, dont chaque sortie est ensuite transmise à une couche dense séquentielle à poids partagés ayant pour objectif d'extraire les caractéristiques du signal. Les sorties de cette couche dense passent alors par une couche \textit{Min-Max} afin d'être réorganisées. Nous enchaînons ensuite avec une couche disjonctive suivie de la même procédure (couche dense et couche \textit{Min-Max}), puis d'une couche conjonctive, jusqu'à l'obtention d'une sortie de dimension $ [1,1] $.
+
+% ====================================================================
+% FIGURE 1 : Détail d'un bloc MacSumDenseMinMax (Point vs Extension)
+% ====================================================================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+
+    % --- PARTIE HAUTE : Bloc i = 0 (extension_type = "point") ---
+    \node[font=\sffamily\bfseries\small, anchor=west] at (-0.4, 1.5) {(a) Premier bloc ($i = 0$, mode \texttt{point})};
+
+    \node[circ] (p_in) at (0, 0) {$\bm{x}$};
+    \node[block, minimum width=2.5cm] (p_mac) at (2.4, 0) {\texttt{NeuroneMacSum}};
+
+    \node[circ] (p_ysup) at (4.8, 0.7) {$\overline{y}$};
+    \node[circ] (p_yinf) at (4.8, -0.7) {$\underline{y}$};
+
+    \node[denseblock] (p_mlp_sup) at (7.1, 0.7) {\texttt{ForwardPass}\\(MLP)};
+    \node[denseblock] (p_mlp_inf) at (7.1, -0.7) {\texttt{ForwardPass}\\(MLP)};
+    \draw[sharearr] (p_mlp_sup.south) -- node[right, font=\sffamily\scriptsize, text=red!75!black] {Poids partagés} (p_mlp_inf.north);
+
+    \node[block, minimum width=1.6cm] (p_mm) at (9.6, 0) {\texttt{MinMax}};
+    \node[circ] (p_out_sup) at (11.5, 0.7) {$\overline{y}$};
+    \node[circ] (p_out_inf) at (11.5, -0.7) {$\underline{y}$};
+
+    \draw[arr] (p_in) -- (p_mac);
+    \draw[arr] (p_mac.east) -- (p_ysup.west);
+    \draw[arr] (p_mac.east) -- (p_yinf.west);
+    \draw[arr] (p_ysup) -- (p_mlp_sup);
+    \draw[arr] (p_yinf) -- (p_mlp_inf);
+    \draw[arr] (p_mlp_sup.east) -- (p_mm.west);
+    \draw[arr] (p_mlp_inf.east) -- (p_mm.west);
+    \draw[arr] (p_mm.east) -- (p_out_sup.west);
+    \draw[arr] (p_mm.east) -- (p_out_inf.west);
+
+
+    % --- PARTIE BASSE : Blocs i >= 1 (Disjunctive / Conjunctive) ---
+    \node[font=\sffamily\bfseries\small, anchor=west] at (-0.4, -2.2) {(b) Blocs suivants ($i \geq 1$, modes \texttt{disjunctive} / \texttt{conjunctive})};
+
+    \node[circ] (e_xsup) at (0, -3.5) {$\overline{\bm{x}}$};
+    \node[circ] (e_xinf) at (0, -4.9) {$\underline{\bm{x}}$};
+
+    \node[block, minimum width=2.1cm, minimum height=1.5cm] (e_sel) at (2.1, -4.2) {Sélection\\($w < 0$)\\$\bm{x}^*, \, \bm{x}_*$};
+
+    \node[extblock] (e_mac) at (5.1, -4.2) {\texttt{DisjunctiveExt.}\\ou\\\texttt{ConjunctiveExt.}};
+
+    \node[circ] (e_ysup) at (7.5, -3.5) {$\overline{y}$};
+    \node[circ] (e_yinf) at (7.5, -4.9) {$\underline{y}$};
+
+    \node[denseblock] (e_mlp_sup) at (9.8, -3.5) {\texttt{ForwardPass}\\(MLP)};
+    \node[denseblock] (e_mlp_inf) at (9.8, -4.9) {\texttt{ForwardPass}\\(MLP)};
+    \draw[sharearr] (e_mlp_sup.south) -- node[right, font=\sffamily\scriptsize, text=red!75!black] {Poids partagés} (e_mlp_inf.north);
+
+    \node[block, minimum width=1.6cm] (e_mm) at (12.3, -4.2) {\texttt{MinMax}};
+    \node[circ] (e_out_sup) at (14.2, -3.5) {$\overline{y}$};
+    \node[circ] (e_out_inf) at (14.2, -4.9) {$\underline{y}$};
+
+    \draw[arr] (e_xsup.east) -- (e_sel.west |- e_xsup.east);
+    \draw[arr] (e_xinf.east) -- (e_sel.west |- e_xinf.east);
+    \draw[arr] (e_sel) -- (e_mac);
+    \draw[arr] (e_mac.east) -- (e_ysup.west);
+    \draw[arr] (e_mac.east) -- (e_yinf.west);
+    \draw[arr] (e_ysup) -- (e_mlp_sup);
+    \draw[arr] (e_yinf) -- (e_mlp_inf);
+    \draw[arr] (e_mlp_sup.east) -- (e_mm.west);
+    \draw[arr] (e_mlp_inf.east) -- (e_mm.west);
+    \draw[arr] (e_mm.east) -- (e_out_sup.west);
+    \draw[arr] (e_mm.east) -- (e_out_inf.west);
+
+\end{tikzpicture}%
+}
+\caption{Structure interne du module \texttt{MacSumDenseMinMax} : (a) pour le premier bloc ($i=0$), une entrée ponctuelle $\bm{x}$ est traitée par \texttt{NeuroneMacSum} ; (b) pour les blocs suivants ($i \geq 1$), les bornes $(\underline{\bm{x}}, \overline{\bm{x}})$ sont réarrangées en $(\bm{x}_*, \bm{x}^*)$ selon le signe des paramètres $w$ avant d'appliquer l'extension disjonctive ou conjonctive. Dans les deux cas, les deux branches traversent ensuite la même séquence linéaire \texttt{ForwardPass} (à poids partagés) suivie d'un bloc \texttt{MinMax}.}
+\label{fig:bloc_macsum_dense}
+\end{figure}
+
+
+% ====================================================================
+% FIGURE 2 : Architecture globale ArchitectureMacSum (alternance N fois)
+% ====================================================================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+
+    \node[circ] (in) at (0, 0) {$\bm{x}$};
+
+    \node[block, minimum width=2.3cm, minimum height=1.2cm, fill=gray!6] (b0) at (2.2, 0) {\textbf{Bloc 0}\\(\texttt{point})};
+    \node[block, minimum width=2.4cm, minimum height=1.2cm, fill=teal!8, draw=teal!75!black] (b1) at (5.6, 0) {\textbf{Bloc 1}\\(\texttt{disjunctive})};
+    \node[block, minimum width=2.4cm, minimum height=1.2cm, fill=blue!8, draw=blue!75!black] (b2) at (9.0, 0) {\textbf{Bloc 2}\\(\texttt{conjunctive})};
+
+    \node[font=\Large\bfseries] (dots) at (11.2, 0) {$\cdots$};
+
+    \node[block, minimum width=2.6cm, minimum height=1.2cm, fill=teal!8, draw=teal!75!black] (bn) at (13.5, 0) {\textbf{Bloc $N-1$}\\(\texttt{disj.} / \texttt{conj.})};
+
+    \node[circ] (out_sup) at (16.0, 0.5) {$\overline{y}$};
+    \node[circ] (out_inf) at (16.0, -0.5) {$\underline{y}$};
+
+    \draw[arr] (in) -- (b0);
+
+    \draw[arr] ([yshift=0.22cm]b0.east) -- node[above, font=\scriptsize] {$\overline{x}^{(1)}$} ([yshift=0.22cm]b1.west);
+    \draw[arr] ([yshift=-0.22cm]b0.east) -- node[below, font=\scriptsize] {$\underline{x}^{(1)}$} ([yshift=-0.22cm]b1.west);
+
+    \draw[arr] ([yshift=0.22cm]b1.east) -- node[above, font=\scriptsize] {$\overline{x}^{(2)}$} ([yshift=0.22cm]b2.west);
+    \draw[arr] ([yshift=-0.22cm]b1.east) -- node[below, font=\scriptsize] {$\underline{x}^{(2)}$} ([yshift=-0.22cm]b2.west);
+
+    \draw[arr] ([yshift=0.22cm]b2.east) -- ([yshift=0.22cm]dots.west);
+    \draw[arr] ([yshift=-0.22cm]b2.east) -- ([yshift=-0.22cm]dots.west);
+
+    \draw[arr] ([yshift=0.22cm]dots.east) -- ([yshift=0.22cm]bn.west);
+    \draw[arr] ([yshift=-0.22cm]dots.east) -- ([yshift=-0.22cm]bn.west);
+
+    \draw[arr] ([yshift=0.22cm]bn.east) -- (out_sup.west);
+    \draw[arr] ([yshift=-0.22cm]bn.east) -- (out_inf.west);
+
+\end{tikzpicture}%
+}
+\caption{Architecture complète \texttt{ArchitectureMacSum} composée de $N$ blocs \texttt{MacSumDenseMinMax} en cascade : le bloc initial ($i=0$) opère en mode \texttt{point}, tandis que les blocs suivants alternent entre les modes \texttt{disjunctive} ($i$ impair) et \texttt{conjunctive} ($i$ pair).}
+\label{fig:architecture_globale_macsum}
+\end{figure}
+
+
+\section{Méthodologie}
+
+Dans cette section, nous présentons la méthodologie utilisée lors de l'entraînement des modèles.
+
+\subsection{Pipeline}
+
+Le pipeline d'entraînement applique une normalisation \textit{Min-Max} afin que les valeurs des $1024$ variables de l'espace latent soient comprises entre $[-1,1]$ : on normalise $y$ avec $y_{\max}$ et $y_{\min}$ de l'ensemble d'entraînement (\textit{training}), puis on normalise $x$ avec $x_{\min}$ et $x_{\max}$ de toutes les données. Ensuite, on crée des \textit{batches} de $32$ individus pour l'entraînement.
+
+% ====================================================================
+% FIGURE : Pipeline de prétraitement et d'entraînement
+% ====================================================================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.2cm,
+    box/.style={rectangle, draw=black, thick, minimum width=2.8cm, minimum height=1.2cm, align=center, fill=white, font=\sffamily\small},
+    normbox/.style={rectangle, draw=blue!75!black, thick, minimum width=3.4cm, minimum height=1.3cm, align=center, fill=blue!5, font=\sffamily\small},
+    batchbox/.style={rectangle, draw=teal!75!black, thick, minimum width=2.8cm, minimum height=1.4cm, align=center, fill=teal!8, font=\sffamily\small},
+    arr/.style={-{Stealth[length=2mm, width=1.5mm]}, thick, draw=black}
+]
+
+    % Entrées
+    \node[box, fill=gray!8] (in_x) at (0, 1.0) {\textbf{Entrées $x$}\\(1024 var. latentes)};
+    \node[box, fill=gray!8] (in_y) at (0, -1.0) {\textbf{Cibles $y$}\\(Données train)};
+
+    % Normalisation
+    \node[normbox] (norm_x) at (4.6, 1.0) {\textbf{Normalisation Min-Max}\\Bornes $x_{\min}, x_{\max}$ (global)\\$\rightarrow [-1, 1]$};
+    \node[normbox] (norm_y) at (4.6, -1.0) {\textbf{Normalisation Min-Max}\\Bornes $y_{\min}, y_{\max}$ (train)\\$\rightarrow [-1, 1]$};
+
+    % Batching
+    \node[batchbox] (batch) at (9.4, 0) {\textbf{Création des \textit{batches}}\\Taille : $32$ individus};
+
+    % Modèle
+    \node[box, minimum width=2.6cm, fill=gray!6] (model) at (13.6, 0) {\textbf{Entraînement}\\du modèle};
+
+    % Flèches
+    \draw[arr] (in_x) -- (norm_x);
+    \draw[arr] (in_y) -- (norm_y);
+    \draw[arr] (norm_x.east) -- ([yshift=0.35cm]batch.west);
+    \draw[arr] (norm_y.east) -- ([yshift=-0.35cm]batch.west);
+    \draw[arr] (batch) -- (model);
+
+\end{tikzpicture}%
+}
+\caption{Pipeline de prétraitement et d'entraînement : normalisation Min-Max des entrées $x$ (sur l'ensemble des données) et des cibles $y$ (sur les données d'entraînement uniquement) dans l'intervalle $[-1, 1]$, suivie d'un découpage en \textit{batches} de $32$ individus.}
+\label{fig:pipeline_entrainement}
+\end{figure}
+
+\subsection{Entraînement}
+
+L'entraînement a été réalisé sur un GPU RTX 3060 pendant $20$ époques (\textit{epochs}) pour chaque modèle. Tous les modèles ont été entraînés avec un ordonnanceur (\textit{scheduler}) de type \textit{Step} avec $\gamma = 0.1$ et $\text{min\_lr} = 0.00001$ (voir le tableau~\ref{tab:arch_ff_macsum} pour les hyperparamètres de l'architecture). Tous les entraînements ont été effectués avec la configuration de modèle suivante et un encodage des étiquettes de type \textit{one-hot} :
+
+\begin{itemize}
+    \item \textbf{Itération (Bloc)} : Indique l'indice $i$ du bloc dans l'architecture séquentielle \texttt{ArchitectureMacSum}, ainsi que le mode d'agrégation appliqué automatiquement selon sa position : \texttt{point} pour le bloc initial ($i=0$), \texttt{disjunctive} pour les blocs impairs et \texttt{conjunctive} pour les blocs pairs.
+
+    \item \texttt{MacSumOut} : Représente la dimension de sortie de la couche d'agrégation MACSUM (\texttt{NeuroneMacSum}, \texttt{DisjunctiveExtension} ou \texttt{ConjunctiveExtension}), qui sert directement de dimension d'entrée à la séquence linéaire \texttt{ForwardPass}.
+
+    \item \texttt{linears\_start} : Correspond au paramètre \texttt{linearStart}, définissant une borne supérieure de contrôle pour la dimension initiale des couches denses (avec la contrainte $\texttt{linearStart} \leq \texttt{MacSumOut}$).
+
+    \item \texttt{LinearN} : Indique le nombre $N_{\text{lin}}$ de couches linéaires intermédiaires suivies d'une fonction d'activation dans la séquence \texttt{ForwardPass} (avant la couche linéaire finale de projection).
+
+    \item \texttt{increments} : Détermine le pas de réduction progressif de la dimension entre les couches successives du \texttt{ForwardPass} : à chaque étape $j \in \{0, \ldots, \texttt{LinearN}-1\}$, la dimension de sortie est réduite de $(j + 1) \times \texttt{increments}$.
+
+    \item \texttt{output\_size} : Définit la dimension de sortie de la dernière couche linéaire du bloc (après le passage par le module \texttt{MinMax}), qui devient ensuite la dimension d'entrée (\texttt{MacSumIn}) du bloc suivant.
+
+    \item \textbf{Activation} : Spécifie la fonction d'activation non linéaire (ici \texttt{leaky\_relu}) intercalée après chacune des \texttt{LinearN} couches linéaires intermédiaires du \texttt{ForwardPass}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Hyperparamètres de l'architecture \textit{Feed-Forward} (MLP) pour chaque bloc (itération) du modèle.}
+\label{tab:arch_ff_macsum}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccc}
+\toprule
+\textbf{Itération (Bloc)} & \texttt{MacSumOut} & \texttt{linears\_start} & \texttt{LinearN} & \texttt{increments} & \texttt{output\_size} & \textbf{Activation} \\
+\midrule
+0 (\texttt{point})       & $256$ & $256$ & $3$ & $4$ & $64$ & \texttt{leaky\_relu} \\
+1 (\texttt{disjunctive}) & $128$ & $64$  & $2$ & $2$ & $32$ & \texttt{leaky\_relu} \\
+2 (\texttt{conjunctive}) & $64$  & $32$  & $1$ & $2$ & $16$ & \texttt{leaky\_relu} \\
+3 (\texttt{disjunctive}) & $32$  & $16$  & $1$ & $1$ & $1$  & \texttt{leaky\_relu} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\section{Fonctions de perte}
+
+Dans un problème de deep learning, on cherche une fonction de perte adaptée au problème pour guider l'optimisation du modèle, afin de minimiser son erreur durant la phase d'entraînement. Pour rappel, le réseau MacSum ne prédit pas une valeur unique mais un intervalle $[\hat{y}_{\text{low}}, \hat{y}_{\text{sup}}]$, où l'on admet $\hat{y}_{\text{low}} < \hat{y}_{\text{sup}}$.
+
+Le choix de la perte est déterminant : Strauss et al. observent que, pour les réseaux de neurones à intervalles, une fonction de perte inadaptée produit soit des intervalles très larges et donc peu informatifs, soit des intervalles trop étroits pour contenir la vraie valeur et refléter l'incertitude.
+
+On note le centre $\hat{c}$ et la largeur $w$ de l'intervalle :
+
+\[
+\hat{c} = \frac{\hat{y}_{\text{low}} + \hat{y}_{\text{sup}}}{2}, \qquad w = \hat{y}_{\text{sup}} - \hat{y}_{\text{low}}
+\]
+
+On cherche donc une fonction de perte qui réalise un compromis entre ces trois objectifs :
+
+\begin{itemize}
+    \item \textbf{Précision du centre (1) :} maintenir $\hat{c}$ proche de la vraie valeur cible $y$.
+    \item \textbf{Couverture (2) :} encourager l'intervalle à englober la valeur réelle $y$.
+    \item \textbf{Étroitesse (3) :} pénaliser la largeur $w$ afin d'obtenir des intervalles informatifs.
+\end{itemize}
+
+Le compromis entre les deux derniers objectifs (couverture et étroitesse) est intuitif. Toutefois, la fonction de perte doit également garantir la précision du centre $\hat{c}$, car contraindre directement $\hat{c}$ vers $y$ stabilise la convergence du réseau, et le centre constitue un estimateur ponctuel de référence pour évaluer la justesse de la prédiction.
+
+\subsection{Pourquoi pas une simple RMSE}
+
+Dans notre cas, une RMSE classique, définie pour une prédiction ponctuelle unique, ne peut pas s'appliquer directement à une sortie sous forme d'intervalle $[\hat{y}_{\text{low}}, \hat{y}_{\text{sup}}]$. Si l'on choisit de l'appliquer uniquement au centre $\hat{c}$ de l'intervalle :
+
+\[
+\mathcal{L}_{\text{RMSE}} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} \left(y_i - \hat{c}_i\right)^2}
+\]
+
+l'optimisation ne contraint que la moyenne des deux bornes ($\frac{\hat{y}_{\text{low}} + \hat{y}_{\text{sup}}}{2} \approx y$), sans exercer aucun contrôle sur les objectifs de couverture (2) et d'étroitesse (3). En effet, pour un même centre $\hat{c}$, une infinité de couples $(\hat{y}_{\text{low}}, \hat{y}_{\text{sup}})$ produisent la même perte, quelle que soit la largeur $w$. En pratique, on observe donc des intervalles qui deviennent soit trop larges (avec un taux d'inclusion $\text{IR} = 1$), soit réduits à un simple point, ce qui s'avère inutile pour quantifier l'incertitude. Cette perte ne satisfait donc pas l'ensemble des objectifs définis précédemment.
+
+\subsection{RMSEb sur les bornes et ses limites}
+
+Pour empêcher l'intervalle de dégénérer librement comme avec $\mathcal{L}_{\text{RMSE}}$, une solution intuitive consiste à pénaliser simultanément l'écart entre la vraie valeur $y$ et chacune des deux bornes prédites. On définit ainsi la perte $\mathcal{L}_{\text{RMSEb}}$ :
+
+\[
+\mathcal{L}_{\text{RMSEb}} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} \left[ \left(y_i - \hat{y}_{\text{low}, i}\right)^2 + \left(y_i - \hat{y}_{\text{sup}, i}\right)^2 \right]}
+\]
+
+Contrairement à une simple RMSE sur le centre, $\mathcal{L}_{\text{RMSEb}}$ force le réseau à produire des intervalles bornés et de largeur contrôlée. Toutefois, cette fonction de perte présente deux limites :
+
+\begin{itemize}
+    \item \textbf{Des intervalles trop étroits ($\text{IR}$ très faible) :} minimiser cette perte revient à pousser $\hat{y}_{\text{low}}$ et $\hat{y}_{\text{sup}}$ vers la même cible $y$. La somme $\left(y_i - \hat{y}_{\text{low}, i}\right)^2 + \left(y_i - \hat{y}_{\text{sup}, i}\right)^2$ atteint son minimum lorsque $\hat{y}_{\text{low}, i} = \hat{y}_{\text{sup}, i} = y_i$, soit une largeur nulle. Le réseau génère des intervalles trop étroits pour englober suffisamment de vraies valeurs, ne respectant pas l'objectif de couverture (2).
+    \item \textbf{Une dégradation de la précision du centre :} comme l'optimisation ne cible plus directement $\hat{c}$ mais cible les deux bornes, le modèle dégrade la précision ponctuelle de l'estimation centrale par rapport à un entraînement avec $\mathcal{L}_{\text{RMSE}}$.
+\end{itemize}
+
+Ainsi, bien que $\mathcal{L}_{\text{RMSEb}}$ empêche l'élargissement excessif de l'intervalle (3), elle pénalise la précision du centre (1) et échoue à garantir une couverture suffisante (2).
+
+\subsection{La perte hybride RMSE / RMSEb}
+
+Pour dépasser les limites opposées de $\mathcal{L}_{\text{RMSE}}$ et $\mathcal{L}_{\text{RMSEb}}$, une solution intuitive consiste à combiner ces deux pertes. Pour cela, on définit d'abord l'indicateur binaire d'inclusion $\text{IR}_i$ pour chaque observation $i$ :
+
+\[
+\text{IR}_i = \begin{cases} 1 & \text{si } y_i \in [\hat{y}_{\text{low}, i}, \hat{y}_{\text{sup}, i}] \\ 0 & \text{sinon} \end{cases}
+\]
+
+La fonction de perte $\mathcal{L}_{\text{RMSE/RMSEb}}$ alterne ensuite entre les deux objectifs selon que l'échantillon est déjà couvert ou non par l'intervalle prédit :
+
+\[
+\mathcal{L}_{\text{RMSE/RMSEb}}\left(y_i, \hat{y}_{\text{low}, i}, \hat{y}_{\text{sup}, i}\right) = \begin{cases} \mathcal{L}_{\text{RMSE}}(y_i, \hat{c}_i) & \text{si } \text{IR}_i = 0 \\ \mathcal{L}_{\text{RMSEb}}\left(y_i, \hat{y}_{\text{low}, i}, \hat{y}_{\text{sup}, i}\right) & \text{si } \text{IR}_i = 1 \end{cases}
+\]
+
+Ce mécanisme permet d'exploiter les forces de chaque fonction. Lorsque la cible est hors de l'intervalle ($\text{IR}_i = 0$), on utilise la fonction de perte $\mathcal{L}_{\text{RMSE}}(y_i, \hat{c}_i)$. L'optimisation se concentre uniquement sur le rapprochement du centre $\hat{c}_i$ vers la vraie valeur $y_i$, sans resserrer les bornes tant que l'intervalle n'englobe pas la cible, ce qui permet de répondre à l'objectif de couverture (2).
+
+En revanche, lorsque la cible est couverte ($\text{IR}_i = 1$), on utilise la fonction de perte $\mathcal{L}_{\text{RMSEb}}$. Elle pénalise les deux extrémités afin de resserrer l'intervalle autour de $y_i$, ce qui répond à l'objectif d'étroitesse (3).
+
+Ainsi, les problèmes d'intervalles trop étroits (2) ou arbitrairement larges (3) s'améliorent respectivement par l'activation de $\mathcal{L}_{\text{RMSE}}$ (tant que $\text{IR}_i = 0$) et de $\mathcal{L}_{\text{RMSEb}}$ (dès que $\text{IR}_i = 1$). Enfin, la condition de précision du centre (1) est également respectée : lorsque $\text{IR}_i = 0$, $\mathcal{L}_{\text{RMSE}}(y_i, \hat{c}_i)$ rapproche directement $\hat{c}_i$ de $y_i$, et lorsque $\text{IR}_i = 1$, $\mathcal{L}_{\text{RMSEb}}$ resserre symétriquement les deux bornes autour de $y_i$, maintenant ainsi le centre aligné avec la cible.
+Toutefois, cette formule hybride ne suffit pas encore à résoudre pleinement le compromis entre couverture (2) et étroitesse (3) car elle n'élargit jamais un intervalle trop étroit, continue de le rétrécir vers zéro dès qu'il couvre la cible, et crée un saut (discontinuité) aux bornes qui déstabilise l'apprentissage.
+
+\section{Métriques d'évaluation}
+
+Pour savoir si notre réseau prédit bien, on utilise plusieurs métriques. Notre réseau donne un intervalle pour chaque galaxie, avec une borne basse et une borne haute, donc on doit vérifier deux choses : si la prédiction est proche du vrai redshift, et si l'intervalle est de bonne qualité.
+
+Avant de calculer nos métriques, nous dénormalisons les prédictions et les vrais redshifts, pour les remettre à leurs valeurs d'origine. En effet, pendant l'entraînement, le redshift est ramené entre $-1$ et $1$. Les métriques calculées sur ces valeurs transformées n'auraient pas de sens.
+
+\subsection{Erreur de prédiction du redshift}
+
+Pour mesurer l'erreur de prédiction, plusieurs métriques ont été mises en place : $\sigma_{\text{MAD}}$, biais, \textit{outliers}, MAE et RMSE. Pour cela, on prend comme prédiction le centre de l'intervalle, c'est-à-dire la moyenne de la borne basse et de la borne haute et on calcule pour chaque galaxie l'erreur normalisée :
+\begin{equation}
+    \Delta z = \frac{z_{\text{prédit}} - z_{\text{vrai}}}{1 + z_{\text{vrai}}}
+\end{equation}
+
+On divise par $(1 + z_{\text{vrai}})$, le facteur d'étirement de la lumière vu en partie~\ref{sec:redshift}. En effet, les filtres ont une précision relative fixe et comme la lumière des galaxies lointaines est plus étirée, l'erreur sur leur redshift grandit avec $(1 + z)$. Diviser l'erreur de prédiction par $(1 + z)$ enlève alors cette dépendance et permet de comparer toutes les galaxies sur la même échelle (Wolf et al., 2004).
+C'est à partir de ces erreurs normalisées $\Delta z$ que le $\sigma_{\text{MAD}}$, le biais et les \textit{outliers} sont calculés.
+
+La métrique principale est le $\sigma_{\text{MAD}}$ :
+\begin{equation}
+    \sigma_{\text{MAD}} = 1{,}4826 \times \text{médiane}\left( \left| \Delta z - \text{médiane}(\Delta z) \right| \right)
+\end{equation}
+
+Elle mesure la dispersion des erreurs. On utilise des médianes plutôt que des moyennes, car la médiane est peu sensible aux valeurs extrêmes. Le facteur 1,4826 sert à ce que, si les erreurs suivent une loi normale, le $\sigma_{\text{MAD}}$ soit égal à son écart-type. Ainsi, plus le $\sigma_{\text{MAD}}$ est petit, plus les prédictions sont précises.
+
+Le biais :
+\begin{equation}
+    b = \text{Med}(\Delta z)
+\end{equation}
+
+Le biais est donc la médiane des erreurs normalisées. Il indique si le réseau a tendance à surestimer (biais positif) ou à sous-estimer (biais négatif) le redshift.
+
+Les \textit{outliers} :
+\begin{equation}
+    \eta = \text{proportion des galaxies avec } |\Delta z| > 0{,}15
+\end{equation}
+
+$\eta$ est donc la part des prédictions complètement fausses. On regarde cette proportion, car le $\sigma_{\text{MAD}}$ ne les voit presque pas.
+
+Enfin, on calcule aussi la MAE (l'erreur absolue moyenne) et la RMSE (la racine de l'erreur quadratique moyenne) entre la prédiction et le vrai redshift, directement, sans diviser par $(1 + z)$. Comme pour le $\sigma_{\text{MAD}}$, ces deux erreurs doivent être les plus petites possible. La RMSE donne plus de poids aux grosses erreurs, car elles sont mises au carré. Si la RMSE est beaucoup plus grande que la MAE, cela veut dire que quelques galaxies ont des erreurs importantes.
+
+\subsection{Qualité des intervalles}
+
+Pour la prédiction, il nous faut aussi que l'intervalle soit utile. On regarde donc trois choses sur cet intervalle : sa largeur, s'il contient le vrai redshift, et le score de Winkler (score combinant les deux autres informations). On note $z_{\text{inf}}$ la borne basse et $z_{\text{sup}}$ la borne haute de l'intervalle prédit.
+
+Le taux d'inclusion :
+\begin{equation}
+\text{IR} = \text{proportion des galaxies avec } z_{\text{inf}} \leq z_{\text{vrai}} \leq z_{\text{sup}}
+\end{equation}
+
+Le taux d'inclusion est donc la part des galaxies dont le vrai redshift se trouve dans l'intervalle prédit. S'il est trop faible, c'est que les intervalles sont trop étroits et ratent souvent le vrai redshift. Cependant, un intervalle trop large contiendrait presque toujours le vrai redshift, sans rien apprendre. C'est pour cette raison qu'on regarde aussi la largeur (le \textit{width}) moyenne des intervalles :
+
+\begin{equation}
+    \text{largeur} = \text{moyenne}(z_{\text{sup}} - z_{\text{inf}})
+\end{equation}
+
+On cherche donc un compromis entre le taux d'inclusion et la largeur. Le score de Winkler permet de mesurer ce compromis en un seul nombre. Pour une galaxie, avec un intervalle $[l, u]$ visé à $(1 - \alpha)$ (avec $\alpha$ la part de galaxies qu'on accepte de voir en dehors de l'intervalle et donc $1 - \alpha$ le taux d'inclusion souhaité) :
+\begin{itemize}
+    \item si $z_{\text{vrai}}$ est dans l'intervalle : $W = u - l$
+    \item si $z_{\text{vrai}}$ est en dessous : $W = u - l + \frac{2}{\alpha} \times (l - z_{\text{vrai}})$
+    \item si $z_{\text{vrai}}$ est au-dessus : $W = u - l + \frac{2}{\alpha} \times (z_{\text{vrai}} - u)$
+\end{itemize}
+
+Une galaxie ratée est donc fortement pénalisée, d'autant plus que son redshift est loin de l'intervalle (plus $\alpha$ est petit, plus la pénalité est grande). On fait ensuite la moyenne sur toutes les galaxies. Ainsi, plus le score est petit, meilleur est l'intervalle. Cette métrique est la seule qui utilise, en plus des données, une valeur $\alpha$ qui doit être définie entre 0 et 1. Le score en lui-même ne permet pas de dire si l'intervalle est bon ou non. C'est pourquoi, cette métrique sert principalement, pour les mêmes données d'entrée et le même $\alpha$, à comparer des modèles entre eux.
+
+On calcule aussi la MAE et la RMSE seulement sur les galaxies dont le vrai redshift est en dehors de l'intervalle. Ces deux métriques sont respectivement nommées oob\_mae et oob\_rmse (« oob » pour « \textit{out of bounds} »). L'erreur est mesurée entre le vrai redshift et le centre de l'intervalle, puis divisée par le nombre total de galaxies. On peut donc les comparer directement à la MAE et à la RMSE : plus elles en sont proches, plus l'erreur vient des galaxies ratées par l'intervalle.
+
+\subsection{Perte vs métrique}
+
+La fonction de perte et les métriques servent toutes les deux à mesurer l'erreur du réseau, mais elles n'ont pas le même rôle.
+
+La fonction de perte sert à l'apprentissage. Elle est calculée sur chaque \textit{batch}, et le réseau modifie ses poids pour la faire baisser. Pour cela, on utilise la descente de gradient, c'est-à-dire qu'on calcule la dérivée de la perte par rapport à chaque poids, ce qui indique dans quel sens les modifier pour réduire l'erreur. C'est pour cette raison que la fonction de perte doit être dérivable. Dans notre code, elle est calculée sur les valeurs normalisées du redshift, entre $-1$ et $1$.
+
+Les métriques servent à juger un modèle. Elles sont calculées une seule fois sur tout un jeu de données, à la fin de chaque \textit{epoch}, et n'ont pas besoin d'être dérivables. On les calcule sur les vraies valeurs du redshift, après la dénormalisation, pour pouvoir les interpréter et les comparer aux résultats des autres recherches (celles de nos référents).
+
+La métrique principale que nous cherchons à minimiser est le $\sigma_{\text{MAD}}$. Or il se calcule sur des médianes, et ces médianes se dérivent mal. Ainsi, même si on cherche à obtenir le plus petit $\sigma_{\text{MAD}}$ possible, il est difficile de l'utiliser comme perte. Cependant, il reste très utile pour évaluer les prédictions.
+
+
+\subsection{Précision : $\sigma_{\text{MAD}}$, biais, outliers, MAE, RMSE, Winkler}
+
+(Donia)
+formules avec dz = (z\_pred - z\_true) / (1 + z\_true), comment les lire, valeurs dans les articles
+
+\subsection{Qualité des intervalles : taux d'inclusion, largeur, Winkler}
+
+(Donia)
+formules, couverture visée, compromis couverture / largeur
+
+\subsection{Perte vs métrique}
+
+(Donia)
+la perte sert à apprendre (par batch), la métrique sert à juger le modèle (sur tout le jeu)
+
+\section{Données}
+
+\subsection{Origine des données}
+
+Pour entraîner ce modèle, nous ne travaillons pas directement sur des images photométriques, mais sur des espaces latents produits par un réseau de neurones classique à partir de ces images. Chaque galaxie est donc représentée par un espace latent de dimension 1024. Nous possédons deux jeux de données, \textit{epoch\_40\_train\_results.npy} et \textit{epoch\_40\_val\_results.npy}, qui sont respectivement le jeu d'entraînement et le jeu de test.
+
+\subsection{Exploration}
+
+Les jeux de données comprennent 154 464 galaxies d'entraînement et 11 639 galaxies de test.
+Ces jeux de données ne comportent pas de valeur manquante. En revanche, nous avons écarté 7 doublons pour ce projet.
+Voici la distribution du redshift $z$, la valeur à prédire, dans le jeu d'entraînement et dans le jeu de test.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{DistributionRedshift.png}
+\caption{Distribution du redshift $z$ pour les jeux d'entraînement et d'évaluation}
+\label{fig:distribution_redshift}
+\end{figure}
+
+Les deux jeux ne couvrent pas la même plage de redshift :
+
+\begin{itemize}
+    \item \textbf{Jeu d'entraînement} : le redshift s'étend de 0 à environ 5,4. La distribution est asymétrique : la densité est maximale pour $z$ environ égal à 0,7, puis décroît progressivement avec une longue queue vers les grands redshifts.
+
+    \item \textbf{Jeu d'évaluation} : le redshift est limité à environ [0, 1,5]. Son aspect dentelé s'explique par un effectif plus faible.
+\end{itemize}
+
+Par conséquent, le modèle est entraîné sur une grande plage de valeurs de redshift, mais il ne sera jamais évalué sur les grands redshifts ($z > 1{,}5$). De plus, comme les grands $z$ sont peu fournis, les erreurs sur ces galaxies pèsent peu dans la loss, et le modèle risque d'y être moins précis, voire de tirer ses prédictions vers la zone dense.
+
+\subsection{Découpage train / validation / test}
+
+Nous avons découpé les jeux de données comme suit :
+
+\begin{itemize}
+    \item Le fichier \texttt{epoch\_40\_train\_results.npy} est divisé en deux avec \texttt{random\_split} (seed 42) : 80\,\% pour l'entraînement et 20\,\% pour la validation. La seed fixe (42) rend le découpage reproductible et identique d'un entraînement à l'autre.
+    \item Le fichier \texttt{epoch\_40\_val\_results.npy} constitue le jeu de test. Il est indépendant : aucune de ses galaxies n'est utilisée pour ajuster le modèle.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llcc}
+\toprule
+\textbf{Jeu} & \textbf{Source} & \textbf{Proportion}  \\
+\midrule
+Entraînement & \texttt{epoch\_40\_train\_results.npy} & 80\,\% \\
+Validation   & \texttt{epoch\_40\_train\_results.npy} & 20\,\%  \\
+Test         & \texttt{epoch\_40\_val\_results.npy}   & fichier entier  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Chaque jeu permet d'effectuer une tâche bien précise dans la pipeline :
+
+\begin{itemize}
+    \item \textbf{Entraînement} : ajustement des poids du modèle par descente de gradient.
+    \item \textbf{Validation} : suivi de la généralisation à chaque époque et comparaison des configurations (fonction de perte, architecture, hyperparamètres). Elle suit la même distribution que l'entraînement puisqu'elle provient du même fichier.
+    \item \textbf{Test} : évaluation finale sur des données jamais vues, dont, pour rappel, la distribution de redshift diffère de celle de l'entraînement. Il sert à mesurer la performance réelle du modèle.
+\end{itemize}
+
+On rappelle également que les données subissent une normalisation durant le pipeline d'entraînement et de test.
+
+\section{Méthodologie}
+
+\subsection{Normalisation et dénormalisation}
+
+(Gab)
+min-max entre -1 et 1, min/max de $x$ sur les 2 fichiers et de $y$ sur le train, on dénormalise avant les métriques
+
+\subsection{Entraînement}
+
+(Gab)
+optimiseur, scheduler, batch size, epochs, CPU / GPU
+
+\subsection{Vérification du code}
+
+(Gab)
+tests avec des données simulées dont on connait les min/max
+
+\section{Résultats}
+
+(tous)
+
+\subsection{Performances du réseau}
+
+tableau sigma\_MAD / ir / largeur sur les 3 jeux
+
+\subsection{Courbes d'apprentissage}
+
+loss et métriques au fil des epochs
+
+\subsection{Analyse des intervalles}
+
+couverture et largeur selon $z$
+
+\section{Discussion et limites}
+
+(tous)
+pas de galaxies lointaines dans la validation, entraînement sur CPU, une seule seed
+
+\section{Conclusion et perspectives}
+
+(tous)
+
+\bigskip
+\hrule
+\bigskip
+
+\section*{Bibliographie}
+
+(tous)
+
+\section*{Annexes}
+
+\begin{enumerate}
+    \renewcommand{\labelenumi}{\Alph{enumi}.}
+    \item Lien du git
+    \item Qui a fait quoi
+    \item Hyperparamètres (config complète)
+\end{enumerate}
+
+\end{document}
