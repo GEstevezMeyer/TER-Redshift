@@ -65,6 +65,10 @@ ERROR_KEY = "error"
 
 
 def get_names(data):
+    """Extract loss and metric names from a run's configuration dictionary.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     config = data.get("config", {}) or {}
     training = config.get("training", {}) or {}
     loss_name = (training.get("loss") or {}).get("name", "loss")
@@ -73,6 +77,10 @@ def get_names(data):
 
 
 def _get_metric_label(data, key):
+    """Return the human-readable plot label for a metric key.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     loss_name, metric_name = get_names(data)
     return {
         "loss": loss_name,
@@ -87,10 +95,9 @@ def _get_metric_label(data, key):
 
 
 def get_datasets(data):
-    """Return ``{dataset_name: {metric_key: values}}``.
+    """Return per-dataset metric histories from either multi-dataset or legacy result JSONs.
 
-    Handles both the new multi-dataset results and the legacy format where
-    only the independent test metrics were stored at the top level of the JSON.
+    Implemented by: Gabriel Estévez Meyer
     """
     datasets = data.get("datasets")
     if isinstance(datasets, dict) and datasets:
@@ -105,6 +112,10 @@ def get_datasets(data):
 
 
 def get_dataset_names(data):
+    """Return ordered dataset names present in a run result dictionary.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     datasets = get_datasets(data)
     names = [name for name in DATASET_ORDER if name in datasets]
     names.extend(name for name in datasets if name not in names)
@@ -112,7 +123,10 @@ def get_dataset_names(data):
 
 
 def _filter_dataset_names(data, include=None, exclude=None):
-    """Select datasets to plot, optionally restricting to / skipping names."""
+    """Select datasets to plot, optionally restricting to / skipping names.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     names = get_dataset_names(data)
     if include is not None:
         names = [name for name in names if name in include]
@@ -122,6 +136,10 @@ def _filter_dataset_names(data, include=None, exclude=None):
 
 
 def _dataset_style(name, index):
+    """Return line color and style settings for a given dataset name.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     if name in DATASET_STYLES:
         return DATASET_STYLES[name]
     return {
@@ -131,6 +149,10 @@ def _dataset_style(name, index):
 
 
 def _x_values(data, values):
+    """Return epoch numbers matching the metric series or fallback integer indices.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     eval_epochs = data.get("eval_epochs")
     if eval_epochs and len(eval_epochs) == len(values):
         return eval_epochs
@@ -138,14 +160,17 @@ def _x_values(data, values):
 
 
 def _slug(text):
+    """Sanitize a string into a filesystem-safe filename component.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in str(text))
 
 
 def plot_metric(run_name, data, out_dir, key, include=None, exclude=None, filename_suffix=""):
-    """Plot one metric with the selected datasets overlaid.
+    """Plot one metric across selected datasets and save the figure to disk.
 
-    ``include`` / ``exclude`` filter dataset names; ``filename_suffix`` is
-    inserted before the run name so several variants can coexist.
+    Implemented by: Gabriel Estévez Meyer
     """
     datasets = get_datasets(data)
     names = _filter_dataset_names(data, include=include, exclude=exclude)
@@ -180,7 +205,10 @@ def plot_metric(run_name, data, out_dir, key, include=None, exclude=None, filena
 
 
 def plot_all_metrics(run_name, data, out_dir, include=None, exclude=None, filename_suffix=""):
-    """Plot every metric in a grid, selected datasets overlaid in each subplot."""
+    """Plot every metric in a grid with selected datasets overlaid in each subplot.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     datasets = get_datasets(data)
     names = _filter_dataset_names(data, include=include, exclude=exclude)
 
@@ -221,22 +249,42 @@ def plot_all_metrics(run_name, data, out_dir, include=None, exclude=None, filena
 
                                
 def plot_loss(run_name, data, out_dir):
+    """Plot the training and evaluation loss curves for a run.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return plot_metric(run_name, data, out_dir, "loss")
 
 
 def plot_metrics(run_name, data, out_dir):
+    """Plot the primary evaluation metric curves for a run.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return plot_metric(run_name, data, out_dir, "metrics")
 
 
 def plot_width(run_name, data, out_dir):
+    """Plot the predicted interval width curves for a run.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return plot_metric(run_name, data, out_dir, "width")
 
 
 def plot_combined(run_name, data, out_dir):
+    """Plot all metrics together in a single combined grid figure.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return plot_all_metrics(run_name, data, out_dir)
 
 
 def plot_umap_prediction(x_umap:list[list[float]],x_normal:list[list[float]],y:list[float],model) -> None: 
+    """Run model inference on normalized inputs and plot the 2D UMAP coordinates.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     
     
     model.eval()
@@ -249,7 +297,10 @@ def plot_umap_prediction(x_umap:list[list[float]],x_normal:list[list[float]],y:l
 
 
 def safe_range(low, high):
-    """Return ``high - low`` with zero spans replaced by one."""
+    """Return ``high - low`` with zero spans replaced by one.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     if np.isscalar(low):
         return high - low if high - low >= 1e-6 else 1.0
     span = high - low
@@ -257,6 +308,10 @@ def safe_range(low, high):
 
 
 def subsample_indices(n_samples: int, max_samples: int, rng: np.random.Generator):
+    """Return sorted subsampled indices up to max_samples without replacement.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     if max_samples <= 0 or n_samples <= max_samples:
         return np.arange(n_samples)
     indices = rng.choice(n_samples, max_samples, replace=False)
@@ -266,7 +321,10 @@ def subsample_indices(n_samples: int, max_samples: int, rng: np.random.Generator
 
 @dataclass
 class Split:
-    """A (possibly subsampled) dataset plus its source :class:`EspaceLatent`."""
+    """A (possibly subsampled) dataset plus its source :class:`EspaceLatent`.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
 
     name: str
     latent: np.ndarray
@@ -280,10 +338,18 @@ class Split:
 
     @property
     def x_range(self) -> np.ndarray:
+        """Return the sanitized per-feature input range for this split.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return safe_range(self.x_min, self.x_max)
 
     @property
     def y_range(self) -> float:
+        """Return the sanitized target range for this split.
+
+        Implemented by: Gabriel Estévez Meyer
+        """
         return safe_range(self.y_min, self.y_max)
 
 
@@ -294,7 +360,10 @@ def _make_split(
     max_samples: int = MAX_SAMPLES,
     seed: int = SEED,
 ) -> Split:
-    """Build a :class:`Split` from ``indices`` into an :class:`EspaceLatent`."""
+    """Build a :class:`Split` from ``indices`` into an :class:`EspaceLatent`.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     indices = np.asarray(indices, dtype=np.int64)
     latent = np.asarray(dataset.final_latent, dtype=np.float32)
     target = np.asarray(dataset.targets, dtype=np.float32)
@@ -335,7 +404,10 @@ def load_split(
     seed: int = SEED,
     stats: dict | None = None,
 ) -> Split:
-    """Load one ``*_results.npy`` file with :class:`EspaceLatent`."""
+    """Load one ``*_results.npy`` file with :class:`EspaceLatent`.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     dataset = EspaceLatent(path) if stats is None else EspaceLatent(path, **stats)
     return _make_split(
         dataset,
@@ -353,7 +425,10 @@ def load_train_validation_splits(
     split_seed: int = 42,
     stats: dict | None = None,
 ) -> tuple[Split, Split]:
-    """Reproduce ``main_pipeline``'s train/validation split for plotting."""
+    """Reproduce ``main_pipeline``'s train/validation split for plotting.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     if stats is None:
         stats = calcul_stats(TRAIN_DATA_PATH, INDEPENDENT_TEST_DATA_PATH)
     dataset = EspaceLatent(TRAIN_DATA_PATH, **stats)
@@ -394,7 +469,10 @@ def load_all_splits(
     seed: int = SEED,
     split_seed: int = 42,
 ) -> dict[str, Split]:
-    """Load train, validation and independent test with shared normalization stats."""
+    """Load train, validation and independent test with shared normalization stats.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     stats = calcul_stats(TRAIN_DATA_PATH, INDEPENDENT_TEST_DATA_PATH)
     train_split, validation_split = load_train_validation_splits(
         validation_size=validation_size,
@@ -418,6 +496,10 @@ def load_all_splits(
 
 
 def load_model(config: dict, pth_path: str | Path, device: torch.device) -> torch.nn.Module:
+    """Instantiate a model from config, load checkpoint weights, and move it to device in eval mode.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     model_config = config.get("model")
     if not isinstance(model_config, dict):
         raise ValueError("results.json does not contain a 'model' configuration")
@@ -436,7 +518,10 @@ def predict_interval(
     device: torch.device,
     batch_size: int = BATCH_SIZE,
 ):
-    """Run the model on an :class:`EspaceLatent` (sub)dataset."""
+    """Run the model on an :class:`EspaceLatent` (sub)dataset.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
     lows = []
     sups = []
@@ -451,12 +536,18 @@ def predict_interval(
 
 
 def denormalize(values: np.ndarray, y_min: float, y_range: float) -> np.ndarray:
-    """Inverse of the ``[-1, 1]`` target normalization used in training."""
+    """Inverse of the ``[-1, 1]`` target normalization used in training.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     return (values + 1.0) / 2.0 * y_range + y_min
 
 
 def build_run_values(split: Split, model, device, batch_size: int = BATCH_SIZE):
-    """Predict the interval for one split and return values in physical units."""
+    """Predict the interval for one split and return values in physical units.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     subset = Subset(split.dataset, split.indices)
     y_low_norm, y_sup_norm = predict_interval(model, subset, device, batch_size=batch_size)
 
@@ -477,7 +568,10 @@ def build_run_values(split: Split, model, device, batch_size: int = BATCH_SIZE):
 
 
 def load_results(res_dir: str | Path) -> dict:
-    """Load every ``<run>.json`` file in ``res_dir`` keyed by run name."""
+    """Load every ``<run>.json`` file in ``res_dir`` keyed by run name.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     results = {}
     res_path = Path(res_dir)
     for file in res_path.glob("*.json"):
@@ -487,6 +581,10 @@ def load_results(res_dir: str | Path) -> dict:
 
 
 def save_figure(fig, path: str | Path, dpi: int = 200) -> Path:
+    """Save a matplotlib figure to disk and close it to free memory.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=dpi, bbox_inches="tight")
@@ -501,7 +599,10 @@ def plot_histogram(
     out_path: str | Path,
     bins: int = N_BINS,
 ) -> Path:
-    """Save one figure overlaying y_true / y_low / y_sup on shared bins."""
+    """Save one figure overlaying y_true / y_low / y_sup on shared bins.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     samples = [np.asarray(values[key], dtype=np.float64) for key in PLOT_KEYS]
     samples = [sample[np.isfinite(sample)] for sample in samples]
     if any(sample.size == 0 for sample in samples):
@@ -537,7 +638,10 @@ def plot_histogram(
 
 
 def photoz_stats(z_true, z_pred, threshold: float = OUTLIER_THRESHOLD) -> dict:
-    """sigma_MAD, bias and outlier fraction of dz = (z_pred - z_true) / (1 + z_true)."""
+    """Compute sigma_MAD, median bias, and outlier fraction from normalized redshift residuals.
+
+    Implemented by: Anthony Miranda
+    """
     z_true = np.asarray(z_true, dtype=np.float64)
     z_pred = np.asarray(z_pred, dtype=np.float64)
     ok = np.isfinite(z_true) & np.isfinite(z_pred)
@@ -553,7 +657,10 @@ def photoz_stats(z_true, z_pred, threshold: float = OUTLIER_THRESHOLD) -> dict:
     }
 
 def interval_stats(values: dict[str, np.ndarray], alpha: float = 0.1) -> dict:
-    """Mean Winkler score, mean width and inclusion rate, in physical units (redshift)."""
+    """Compute mean Winkler score, mean interval width, and inclusion rate in physical redshift units.
+
+    Implemented by: Anthony Miranda
+    """
     y = np.asarray(values["y_true"], dtype=np.float64)
     low = np.asarray(values["y_low"], dtype=np.float64)
     sup = np.asarray(values["y_sup"], dtype=np.float64)

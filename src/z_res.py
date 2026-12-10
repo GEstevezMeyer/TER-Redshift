@@ -46,6 +46,10 @@ OUT_DIR = Path("z_res")
 
 
 def main():
+    """Plot y_true, y_low, and y_sup histograms across splits for every run stored in res/.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     parser = argparse.ArgumentParser(
         description="Plot y_true / y_low / y_sup histograms for every run in res/."
     )

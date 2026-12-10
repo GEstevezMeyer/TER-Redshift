@@ -68,6 +68,10 @@ def plot_heatmap(
     threshold: float = OUTLIER_THRESHOLD,
     alpha: float = ALPHA,
 ) -> Path:
+    """Save a 2D log-density heatmap of true redshift versus predicted values with marginal distributions and statistics.
+
+    Implemented by: Anthony Miranda
+    """
     z_true = np.asarray(values["y_true"], dtype=np.float64)
     z_pred = np.asarray(values[pred_key], dtype=np.float64)
     ok = np.isfinite(z_true) & np.isfinite(z_pred)
@@ -131,6 +135,10 @@ def plot_heatmap(
 
 
 def main():
+    """Generate predicted-vs-true redshift heatmaps and a summary CSV for all runs in the results directory.
+
+    Implemented by: Anthony Miranda
+    """
     parser = argparse.ArgumentParser(
         description="Plot z_pred vs z_true heatmaps (center / sup / inf) for every run in res/."
     )

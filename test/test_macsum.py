@@ -5,6 +5,10 @@ from src.training.architecture import NeuroneMacSum, MacSumDenseMinMax
 
 
 def test_neurone():
+    """Verify that NeuroneMacSum learns interval bounds around target values via gradient descent.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     torch.manual_seed(0)
     n_in, n_out = 5, 3
     neurone = NeuroneMacSum(n_in, n_out)
@@ -22,6 +26,10 @@ def test_neurone():
 
 
 def test_architecture():
+    """Verify that MacSumDenseMinMax produces ordered scalar interval bounds and reduces loss on a single sample.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     torch.manual_seed(0)
     arch = MacSumDenseMinMax(MacSumIn=5, MacSumOut=8, output_size=1,
                              linearStart=8, linearN=2, increment=1, p_dropout=0.0)
@@ -46,6 +54,10 @@ def test_architecture():
 
 
 def test_architecture_batch():
+    """Verify that MacSumDenseMinMax produces ordered batch outputs matching single-sample inference.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     torch.manual_seed(0)
     B = 32
     arch = MacSumDenseMinMax(MacSumIn=5, MacSumOut=8, output_size=1,
@@ -81,6 +93,10 @@ def test_architecture_batch():
 
 
 def test_phi():
+    """Verify that NeuroneMacSum outputs satisfy lower <= upper with fixed parameters.
+
+    Implemented by: Gabriel Estévez Meyer
+    """
     phi = [-5, -2, 1, 4]
     x = torch.Tensor([-1, 1, -3, 2]).unsqueeze(0)
 

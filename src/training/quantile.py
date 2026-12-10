@@ -3,7 +3,15 @@ import lightgbm as lgb
 import xgboost as xgb
 
 class BaselineHistorique:
+    """Constant interval baseline using empirical quantiles of the training targets.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self, couverture:float) -> None:
+        """Initialize the target coverage probability and corresponding quantile levels.
+
+        Implemented by: Donia Alfonsi
+        """
         self.couverture = couverture
 
         self.q_low = (1 - self.couverture)/2
@@ -12,6 +20,10 @@ class BaselineHistorique:
         self.intervalle_fixe = None
 
     def fit(self, y_train: list) -> "BaselineHistorique":
+        """Compute fixed lower and upper quantile bounds from training target values.
+
+        Implemented by: Donia Alfonsi
+        """
         y_train = np.array(y_train)
 
         self.intervalle_fixe = np.quantile(y_train, [self.q_low, self.q_up])
@@ -19,6 +31,10 @@ class BaselineHistorique:
         return self
 
     def predict(self, y_test: list) -> np.ndarray:
+        """Repeat the fitted empirical quantile interval for every test sample.
+
+        Implemented by: Donia Alfonsi
+        """
         if self.intervalle_fixe is None:
             raise ValueError("Le modèle doit d'abord être entraîné avec la méthode .fit(y_train)")
 
@@ -30,7 +46,15 @@ class BaselineHistorique:
 
 
 class BaselineLightGBM:
+    """Quantile regression interval baseline built with two LightGBM models.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self, couverture: float, **kwargs) -> None:
+        """Initialize lower and upper LightGBM quantile regressors for the given coverage.
+
+        Implemented by: Donia Alfonsi
+        """
         self.couverture = couverture
 
         self.q_low = (1 - self.couverture) / 2
@@ -44,12 +68,20 @@ class BaselineLightGBM:
         )
 
     def fit(self, X_train: np.ndarray, y_train: np.ndarray) -> "BaselineLightGBM":
+        """Fit both lower and upper quantile LightGBM regressors on training data.
+
+        Implemented by: Donia Alfonsi
+        """
         self.model_low.fit(X_train, y_train)
         self.model_up.fit(X_train, y_train)
 
         return self
 
     def predict(self, X_test: np.ndarray) -> np.ndarray:
+        """Predict ordered lower and upper interval bounds for test features.
+
+        Implemented by: Donia Alfonsi
+        """
         pred_low = self.model_low.predict(X_test)
         pred_up = self.model_up.predict(X_test)
 
@@ -61,7 +93,15 @@ class BaselineLightGBM:
     
 
 class BaselineXGBoost:
+    """Quantile regression interval baseline using a multi-quantile XGBoost regressor.
+
+    Implemented by: Donia Alfonsi
+    """
     def __init__(self, couverture: float) -> None:
+        """Initialize the XGBoost quantile regressor for lower and upper coverage bounds.
+
+        Implemented by: Donia Alfonsi
+        """
         self.couverture = couverture
 
         self.q_low = (1 - self.couverture) / 2
@@ -73,6 +113,10 @@ class BaselineXGBoost:
         )
 
     def fit(self, X_train: np.ndarray, y_train: np.ndarray) -> "BaselineXGBoost":
+        """Fit the multi-quantile XGBoost model on training features and targets.
+
+        Implemented by: Donia Alfonsi
+        """
         self.model.fit(X_train, y_train)
 
         return self
@@ -80,6 +124,10 @@ class BaselineXGBoost:
                                                                                         
                                          
     def predict(self, X_test: np.ndarray) -> np.ndarray:
+        """Predict ordered lower and upper interval bounds for test features.
+
+        Implemented by: Donia Alfonsi
+        """
         preds = self.model.predict(X_test)
 
         pred_low, pred_up = np.minimum(preds[:, 0], preds[:, 1]), np.maximum(preds[:, 0], preds[:, 1])
