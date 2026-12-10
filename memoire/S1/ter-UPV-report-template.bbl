@@ -1,0 +1,14 @@
+\begin{thebibliography}{1}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Wolf et~al.(2004)Wolf, Meisenheimer, Kleinheinrich, et~al.]{Wolf2004}
+C.~Wolf, K.~Meisenheimer, M.~Kleinheinrich, et~al.
+\newblock A catalogue of the {Chandra Deep Field South} with multi-colour classification and photometric redshifts from {COMBO-17}.
+\newblock \emph{Astronomy \& Astrophysics}, 421:\penalty0 913--936, 2004.
+\newblock \doi{10.1051/0004-6361:20040525}.
+
+\end{thebibliography}
